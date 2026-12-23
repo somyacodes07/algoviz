@@ -1,4 +1,5 @@
 """Trace a single user script. Executed in a disposable Pyodide worker."""
+import ast
 import contextlib
 import io
 import json
@@ -6,6 +7,39 @@ import math
 import sys
 import types
 from collections import deque
+
+
+def complexity_hints(tree):
+    depth = 0
+    sort = branching = halves = False
+    stack = [(tree, 0)]
+    while stack:
+        node, level = stack.pop()
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            level = 0
+            # Count sibling recursive calls on decreasing scalar arguments.
+            for statement in node.body:
+                if isinstance(statement, ast.Return):
+                    calls = [c for c in ast.walk(statement) if isinstance(c, ast.Call)
+                             and isinstance(c.func, ast.Name) and c.func.id == node.name
+                             and c.args and isinstance(c.args[0], ast.BinOp)
+                             and isinstance(c.args[0].op, ast.Sub)]
+                    branching |= len(calls) > 1
+        if isinstance(node, (ast.For, ast.While, ast.AsyncFor)):
+            level += 1
+            if isinstance(node, ast.While):
+                halves |= any(isinstance(n, ast.BinOp) and isinstance(n.op, ast.FloorDiv)
+                              and isinstance(n.right, ast.Constant) and n.right.value == 2
+                              for n in ast.walk(node))
+        if isinstance(node, (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
+            level += len(node.generators)
+        depth = max(depth, level)
+        if isinstance(node, ast.Call):
+            sort |= (isinstance(node.func, ast.Name) and node.func.id == 'sorted'
+                     or isinstance(node.func, ast.Attribute) and node.func.attr == 'sort')
+        stack.extend((child, level) for child in ast.iter_child_nodes(node))
+    return dict(maxLoopDepth=depth, hasArraySort=sort, hasBranchingRecursion=branching,
+                hasLogarithmicLoop=halves and depth == 1)
 
 
 def run_script(source, stdin, limit):
@@ -96,7 +130,9 @@ def run_script(source, stdin, limit):
 
     original = sys.stdin
     try:
-        program = compile(source, 'main.py', 'exec')
+        tree = ast.parse(source, 'main.py')
+        program = compile(tree, 'main.py', 'exec')
+        hints = complexity_hints(tree)
         sys.stdin = io.StringIO(stdin)
         with contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
             sys.settrace(trace)
@@ -115,7 +151,7 @@ def run_script(source, stdin, limit):
         return json.dumps({'error': f'Line {last_line} — {type(exc).__name__}: {message}'})
     finally:
         sys.stdin = original
-    return json.dumps({'timeline': steps})
+    return json.dumps({'timeline': steps, 'hints': hints})
 
 
 run_script(_source, _stdin, _limit)

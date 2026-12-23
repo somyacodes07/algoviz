@@ -381,7 +381,10 @@ function buildEstimate(input: {
   };
 }
 
-export function analyzeComplexity(code: string, timeline: Timeline): ComplexityAnalysis {
+export type ComplexityHints = Pick<ComplexityAnalysis,
+  'maxLoopDepth' | 'hasArraySort' | 'hasLogarithmicLoop' | 'hasBranchingRecursion'>;
+
+export function analyzeComplexity(code: string, timeline: Timeline, hints?: ComplexityHints): ComplexityAnalysis {
   const hotspots = buildHotspots(timeline);
   const observedOperations = timeline.length;
   const uniqueExecutedLines = new Set(timeline.map((step) => step.line).filter((line) => line > 0))
@@ -400,7 +403,7 @@ export function analyzeComplexity(code: string, timeline: Timeline): ComplexityA
 
   // Try Acorn-based AST analysis (works for JS, fails for C++)
   let astParsed = false;
-  try {
+  if (!hints) try {
     const ast = acorn.parse(code, {
       ecmaVersion: 2020,
       sourceType: 'script',
@@ -512,11 +515,17 @@ export function analyzeComplexity(code: string, timeline: Timeline): ComplexityA
       }
       for (const [name, count] of frameCounts) if (count > 1) recursiveFunctions.add(name);
     }
-    const heuristic = inferComplexityFromTimeline(code);
+    const heuristic = hints ?? inferComplexityFromTimeline(code);
     maxLoopDepth = heuristic.maxLoopDepth;
     hasLogarithmicLoop = heuristic.hasLogarithmicLoop;
     hasArraySort = heuristic.hasArraySort;
-    for (const c of heuristic.loopCandidates) loopCandidates.add(c);
+    if (hints) {
+      hasBranchingRecursion = hints.hasBranchingRecursion;
+      if (hasLogarithmicLoop) loopCandidates.add('log n');
+      else if (maxLoopDepth) loopCandidates.add(formatGrowthNotation(Array(maxLoopDepth).fill('n')));
+    } else if ('loopCandidates' in heuristic) {
+      for (const c of heuristic.loopCandidates) loopCandidates.add(c);
+    }
   }
 
   const estimate = buildEstimate({
