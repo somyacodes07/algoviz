@@ -34,7 +34,10 @@ export const executeCode = async (
 
   let result: ExecuteResult;
 
-  if (language === 'java') {
+  if (language === 'python') {
+    const { executePython } = await import('./pythonExecutor');
+    result = await executePython(userCode, config);
+  } else if (language === 'java') {
     const { executeJava } = await import('./javaExecutor');
     result = await executeJava(userCode, config);
   } else if (language === 'cpp' || language === 'c++') {
