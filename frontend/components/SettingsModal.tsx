@@ -4,7 +4,8 @@ import { X, HelpCircle, Info, Save } from 'lucide-react';
 import { getThemeConfig, ThemeColor } from '../theme/theme';
 
 export interface AppSettings {
-  themeColor: 'auto' | 'saffron' | 'blue';
+  themeColor: 'auto' | 'saffron' | 'blue' | 'crimson' | 'emerald';
+  showExplanations: boolean;
   cppCompiler: 'api' | 'wasm';
   arrayViewType: 'cells' | 'bars';
 }
@@ -52,10 +53,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             initial={{ scale: 0.95, opacity: 0, y: 10 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.95, opacity: 0, y: 10 }}
-            className="w-full max-w-md bg-white dark:bg-[var(--dark-surface)] border-[3px] border-slate-900 dark:border-[var(--dark-border)] shadow-[4px_4px_0_#0f172a] dark:shadow-[4px_4px_0_var(--dark-shadow)] relative z-10 flex flex-col overflow-hidden"
+            className="w-full max-w-md max-h-[90dvh] bg-white dark:bg-[var(--dark-surface)] border-[3px] border-slate-900 dark:border-[var(--dark-border)] shadow-[4px_4px_0_#0f172a] dark:shadow-[4px_4px_0_var(--dark-shadow)] relative z-10 flex flex-col overflow-hidden"
           >
             {/* Header */}
-            <div className="h-12 flex items-center justify-between px-4 border-b-[2px] border-slate-900 dark:border-[var(--dark-border)] bg-slate-50 dark:bg-[var(--dark-surface-2)]">
+            <div className="h-12 shrink-0 flex items-center justify-between px-4 border-b-[2px] border-slate-900 dark:border-[var(--dark-border)] bg-slate-50 dark:bg-[var(--dark-surface-2)]">
               <span className={`text-xs font-black uppercase tracking-[0.2em] ${theme.accentText}`}>
                 Preferences / Settings
               </span>
@@ -68,16 +69,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
 
             {/* Form Content */}
-            <div className="p-5 space-y-5 text-slate-800 dark:text-slate-200">
+            <div className="p-5 space-y-5 overflow-y-auto min-h-0 text-slate-800 dark:text-slate-200">
               {/* Theme Selection */}
               <div className="flex flex-col gap-2">
                 <label className="text-[10px] font-black uppercase tracking-[0.16em] text-slate-500 dark:text-slate-300">
                   Permanent Theme Accent
                 </label>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   {[
                     { val: 'auto', label: 'Auto (Lang)' },
                     { val: 'saffron', label: 'Saffron (JS)' },
+                    { val: 'crimson', label: 'Crimson (Java)' },
+                    { val: 'emerald', label: 'Emerald (Python)' },
                     { val: 'blue', label: 'Blue (C++)' },
                   ].map((opt) => (
                     <button
@@ -96,6 +99,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   ))}
                 </div>
               </div>
+
+              <label className="flex items-center justify-between gap-3 cursor-pointer text-sm font-bold">
+                Step explanations
+                <input type="checkbox" checked={settings.showExplanations}
+                  className="w-5 h-5 accent-[var(--theme-button-bg)]" onChange={e => handleUpdate('showExplanations', e.target.checked)} />
+              </label>
 
               {/* Array view Selection */}
               <div className="flex flex-col gap-2">
@@ -138,7 +147,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  {/* Wandbox API Option */}
+                  {/* Godbolt API Option */}
                   <button
                     onMouseEnter={() => setHoveredOption('api')}
                     onMouseLeave={() => setHoveredOption(null)}
@@ -151,7 +160,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         : 'border-slate-300 dark:border-[var(--dark-border-bright)] dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[var(--dark-surface-3)]'
                     }`}
                   >
-                    <span>Wandbox API</span>
+                    <span>Godbolt API</span>
                     <span className="text-[7px] font-medium tracking-normal normal-case opacity-60 mt-0.5">Remote GCC (Fast)</span>
                   </button>
 
@@ -182,25 +191,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     }`}
                   />
                   <p className="text-[10px] font-medium text-slate-600 dark:text-slate-300 leading-relaxed">
-                    {hoveredOption === 'api' ? (
-                      <strong>Remote GCC API</strong>
-                    ) : hoveredOption === 'wasm' ? (
-                      <strong>Local Wasm Clang Compiler</strong>
-                    ) : (
-                      <strong>Compiler Strategy Info</strong>
-                    )}
                     {hoveredOption === 'api'
-                      ? ': Compiles C++ code on a remote server. Instant startup, standard compliant, but requires an active internet connection.'
+                      ? 'Godbolt compiles and runs your code with GCC. This requires a connection.'
                       : hoveredOption === 'wasm'
-                      ? ': Compiles and executes C++ entirely inside the browser using WebAssembly. Runs offline, but requires a one-time 30MB compiler download.'
-                      : ': Hover over compiler choices to inspect their detailed execution details, bandwidth requirements, and offline support properties.'}
+                      ? 'Wasm Clang runs locally once downloaded. If it fails to start, AlgoViz can send your code and input to Godbolt.'
+                      : 'Remote runs send code and input to Godbolt. Wasm Clang can run locally with Godbolt as a fallback.'}
                   </p>
                 </div>
               </div>
             </div>
 
             {/* Footer */}
-            <div className="h-14 border-t border-slate-200 dark:border-[var(--dark-border-dim)] flex items-center justify-end px-5 bg-slate-50 dark:bg-[var(--dark-surface-2)] shrink-0">
+            <div className="h-14 shrink-0 border-t border-slate-200 dark:border-[var(--dark-border-dim)] flex items-center justify-end px-5 bg-slate-50 dark:bg-[var(--dark-surface-2)] shrink-0">
               <button
                 onClick={onClose}
                 className={`flex items-center gap-1.5 border-[2px] border-slate-900 dark:border-[var(--dark-border)] px-4 py-1.5 text-xs font-black uppercase tracking-[0.16em] shadow-[2px_2px_0_rgba(15,23,42,1)] dark:shadow-[2px_2px_0_var(--dark-shadow)] transition-all hover:translate-y-[1px] hover:shadow-none ${

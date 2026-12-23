@@ -53,6 +53,13 @@ body:has(.lp) {
   --accent-tint: rgba(59, 130, 246, 0.24);
 }
 
+.lp[data-lang='java'] {
+  --accent: #be123c;
+  --accent-tint: #ffe4e6;
+}
+.dark .lp[data-lang='java'] {
+  --accent-tint: rgb(225 29 72 / 24%);
+}
 .lp ::selection {
   background: var(--yellow);
   color: var(--ink);
@@ -290,7 +297,11 @@ body:has(.lp) {
   inset: 0;
   z-index: -1;
   background: var(--yellow);
+  transition: background-color 0.25s ease;
   transform: translate(0.11em, 0.11em) skewX(-6deg);
+}
+.lp:is([data-lang='python'], [data-lang='java'], [data-lang='cpp']) .lp-code-word::after {
+  background: var(--accent);
 }
 .lp-code-row {
   display: block;
@@ -535,10 +546,10 @@ body:has(.lp) {
 .lp-tree-labels .is-done {
   color: #fff;
 }
-.lp[data-lang='cpp'] .lp-tree-labels .is-stack {
+.lp:is([data-lang='python'], [data-lang='cpp'], [data-lang='java']) .lp-tree-labels .is-stack {
   color: #fff;
 }
-.lp[data-lang='cpp'] .lp-tree-labels .is-done {
+.lp:is([data-lang='python'], [data-lang='cpp'], [data-lang='java']) .lp-tree-labels .is-done {
   color: #0f172a;
 }
 .lp-var-depth {
@@ -584,16 +595,17 @@ body:has(.lp) {
   background: var(--yellow);
 }
 .lp-legend .is-stack {
-  background: #f97316;
+  background: var(--accent);
 }
 .lp-legend .is-done {
   background: var(--blue);
 }
-.lp[data-lang='cpp'] .lp-legend .is-stack {
-  background: var(--blue);
-}
 .lp[data-lang='cpp'] .lp-legend .is-done {
   background: #f97316;
+}
+.lp[data-lang='python'] .lp-legend .is-done,
+.lp[data-lang='java'] .lp-legend .is-done {
+  background: #fda4af;
 }
 .lp-trace-column {
   display: flex;
@@ -742,7 +754,7 @@ body:has(.lp) {
   font-size: 14px;
   white-space: nowrap;
 }
-.lp[data-lang='cpp'] .lp-run {
+.lp:is([data-lang='python'], [data-lang='cpp'], [data-lang='java']) .lp-run {
   color: #fff;
 }
 .lp-ctl:not(:disabled):active,
@@ -1060,7 +1072,7 @@ body:has(.lp) {
 }
 .lp-file-name {
   font-family: var(--mono);
-  font-size: clamp(2rem, 4.3vw, 3.8rem);
+  font-size: clamp(1.45rem, 2.7vw, 3rem);
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.05em;
@@ -1082,13 +1094,13 @@ body:has(.lp) {
   border-block: 2px solid #0f172a;
   color: #cbd5e1;
   font-family: var(--mono);
-  font-size: clamp(10px, 2.9vw, 13.5px);
+  font-size: clamp(11px, 1.16vw, 13.5px);
   line-height: 1.75;
   white-space: pre;
 }
 .lp-file-code span {
   display: block;
-  padding: 0 clamp(10px, 2vw, 24px);
+  padding: 0 clamp(10px, 1.25vw, 20px);
 }
 .lp-file-go {
   display: flex;
@@ -1174,7 +1186,7 @@ body:has(.lp) {
     align-items: end;
   }
   .lp-cta-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -1236,7 +1248,7 @@ body:has(.lp) {
   }
   .lp-launchers {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     width: 100%;
     gap: 12px;
   }
@@ -1444,7 +1456,7 @@ body:has(.lp) {
     font-size: clamp(2.2rem, min(10.6vw, 7svh), 4rem);
   }
   .lp-cta-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px;
   }
   .lp-file {
@@ -1461,7 +1473,7 @@ body:has(.lp) {
     padding: 12px 10px 10px;
   }
   .lp-file-name {
-    font-size: clamp(1.45rem, 7vw, 2.6rem);
+    font-size: clamp(0.9rem, 4vw, 2rem);
   }
   .lp-file-lang {
     padding: 2px 6px;
@@ -1497,4 +1509,37 @@ body:has(.lp) {
     animation: none !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+.lp-launch-java, .lp-file-java {
+  background: #be123c;
+  color: white;
+}
+@media (min-width: 960px) {
+  .lp-launchers .lp-launch { padding: 0 clamp(8px, 1vw, 18px); gap: 7px; }
+}
+@media (max-width: 480px) {
+  .lp-launchers, .lp-cta-grid { gap: 8px; }
+  .lp-launch { font-size: clamp(.75rem, 3.3vw, .95rem); gap: 4px; }
+  .lp-file-go { font-size: .8rem; padding: 8px 5px; }
+  .lp-file-icon { width: 25px; height: 25px; }
+  .lp-file-lang { padding: 2px 3px; font-size: 10px; }
+}
+@media (max-width: 370px) {
+  .lp-launch svg, .lp-file-icon { display: none; }
+}
+
+.lp[data-lang='python'] { --accent: #047857; --accent-tint: #d1fae5; }
+.dark .lp[data-lang='python'] { --accent-tint: rgb(16 185 129 / 24%); }
+.lp-launch-python, .lp-file-python { background: #047857; color: white; }
+.lp-launchers .lp-launch { white-space: nowrap; }
+.lp-cta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 1280px) {
+  .lp-cta-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .lp-file-name { font-size: 1.25rem; }
+  .lp-cta-grid pre { font-size: 11px; }
+}
+@media (max-width: 1240px) {
+  .lp-launchers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lp-launchers .lp-launch { justify-content: center; padding-inline: 4px; }
 }

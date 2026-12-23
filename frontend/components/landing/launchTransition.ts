@@ -1,8 +1,11 @@
+import { languages } from '../../languages';
+import type { AppLanguage } from '../../routes';
 import gsap from 'gsap';
 
 interface LaunchOptions {
   name: string;
-  lang: 'javascript' | 'c++';
+  lang: AppLanguage;
+  returning?: boolean;
   reduced: boolean;
   navigate: () => void;
 }
@@ -12,23 +15,23 @@ let running = false;
 
 // The clicked file grows to fill the screen, the app swaps in behind it, then the cover lifts.
 // The cover lives on body because the landing page unmounts underneath it.
-export function playLaunchTransition(origin: HTMLElement, { name, lang, reduced, navigate }: LaunchOptions) {
+export function playLaunchTransition(origin: HTMLElement, { name, lang, reduced, navigate, returning }: LaunchOptions) {
   if (reduced || running) {
     if (!running) navigate();
     return;
   }
   running = true;
 
-  const isCpp = lang === 'c++';
+
   const cover = document.createElement('div');
   cover.setAttribute('aria-hidden', 'true');
-  cover.style.cssText = `position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:${isCpp ? '#3b82f6' : '#facc15'};color:${isCpp ? '#fff' : '#0f172a'};border-bottom:2px solid #0f172a;`;
+  cover.style.cssText = `position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:${languages[lang].color};color:${lang !== 'javascript' ? '#fff' : '#0f172a'};border-bottom:2px solid #0f172a;`;
 
   const label = document.createElement('div');
   label.textContent = name;
   label.style.cssText = "font-family:'JetBrains Mono',ui-monospace,monospace;font-size:clamp(2.6rem,9vw,7rem);font-weight:700;letter-spacing:-0.05em;line-height:1;";
   const note = document.createElement('div');
-  note.textContent = 'Opening workbench';
+  note.textContent = returning ? 'Back to AlgoViz' : 'Opening workbench';
   note.style.cssText = 'font-family:Inter,system-ui,sans-serif;font-size:1rem;font-weight:800;';
   cover.append(label, note);
   document.body.append(cover);
@@ -38,7 +41,7 @@ export function playLaunchTransition(origin: HTMLElement, { name, lang, reduced,
 
   const finish = () => {
     gsap.to(cover, {
-      yPercent: -101,
+      yPercent: returning ? 101 : -101,
       duration: 0.5,
       ease: 'expo.inOut',
       onComplete: () => {
@@ -48,20 +51,20 @@ export function playLaunchTransition(origin: HTMLElement, { name, lang, reduced,
     });
   };
 
-  gsap.from([label, note], { y: 24, autoAlpha: 0, duration: 0.35, delay: 0.2, stagger: 0.05, ease: 'power3.out' });
+  gsap.from([label, note], { y: 24, autoAlpha: 0, duration: 0.35, delay: returning ? 0 : 0.2, stagger: 0.05, ease: 'power3.out' });
   gsap.fromTo(
     cover,
-    { clipPath: from },
+    { clipPath: returning ? 'inset(0px 0px 0px 0px)' : from },
     {
       clipPath: 'inset(0px 0px 0px 0px)',
-      duration: 0.55,
+      duration: returning ? 0.32 : 0.55,
       ease: 'expo.inOut',
       onComplete: () => {
         cover.style.clipPath = 'none';
         navigate();
         const started = performance.now();
         const wait = setInterval(() => {
-          const ready = !document.querySelector('.lp') && document.querySelector('header');
+          const ready = returning ? document.querySelector('.lp-launchers') : !document.querySelector('.lp') && document.querySelector('header');
           if (ready || performance.now() - started > MAX_WAIT_MS) {
             clearInterval(wait);
             finish();

@@ -1,3 +1,4 @@
+import { lineAccesses } from '../components/visualizer/codeAccess';
 import { ExecutionStep } from '../../types';
 
 export function valuesEqual(a: unknown, b: unknown): boolean {
@@ -22,9 +23,31 @@ export function compactValue(value: unknown): string {
   return String(value);
 }
 
-export function describeStep(current: ExecutionStep, previous: ExecutionStep | undefined): string {
+export function describeStep(current: ExecutionStep, previous: ExecutionStep | undefined, sourceLine?: string): string {
   if (current.isError) return current.errorMessage || 'Execution stopped with an error.';
-  if (!previous) return 'Execution is ready. Step forward to see what changes.';
+  const swap = current.events?.find(e => e.type === 'swap' && e.indices);
+  if (swap?.indices) {
+    const [a,b] = swap.indices;
+    const arr = current.variables[swap.variable ?? ''];
+    return arr ? `${swap.variable} swapped ${compactValue(arr[b])} and ${compactValue(arr[a])} at indices ${a} and ${b}.` : `Swapped indices ${a} and ${b}.`;
+  }
+  const output = current.events?.find(e => e.type === 'output');
+  if (output?.message?.startsWith('[input] → ')) return 'Read input ' + output.message.slice(10);
+  if (output?.message) return `Console printed ${output.message}`;
+  const frame = current.events?.find(e => e.type === 'call' || e.type === 'return');
+  if (frame?.type === 'call' && frame.variable && (previous || current.callStack.length > 1))
+    return `Entered ${frame.variable}(). Call depth is ${current.callStack.length}.`;
+  if (frame?.type === 'return') {
+    const destination = current.callStack.at(-1);
+    return destination && destination !== frame.variable
+      ? `Returned from ${frame.variable ?? 'a function'} to ${destination}.`
+      : `Finished a call to ${frame.variable ?? 'the function'}.`;
+  }
+  if (!previous) {
+    const first = Object.entries(current.variables).find(([, value]) => value !== '[Function]');
+    if (first) return Array.isArray(first[1]) ? `${first[0]} starts with ${first[1].length} elements.` : `${first[0]} starts at ${compactValue(first[1])}.`;
+    return `Execution starts on line ${current.line}. Step forward to follow the program.`;
+  }
 
   // A write of a whole object says little ("q changed to Object"); the field diff below says more.
   const event = (current.events || []).find(
@@ -88,5 +111,18 @@ export function describeStep(current: ExecutionStep, previous: ExecutionStep | u
   if (changed.length > 0) return `${changed.length} values changed at this step.`;
   if ((current.callStack || []).length > (previous.callStack || []).length) return 'A function call added a frame to the call stack.';
   if ((current.callStack || []).length < (previous.callStack || []).length) return 'A function returned to its caller.';
-  return 'Execution moved to the next statement.';
+  const statement = sourceLine?.trim();
+  if (statement && /^(?:if|while)\s*\(/.test(statement)) {
+    const condition = statement.slice(statement.indexOf('(') + 1, statement.lastIndexOf(')'));
+    const reads: string[] = [];
+    for (const [name, accesses] of lineAccesses(statement, after)) {
+      for (const {indices} of accesses) {
+        const value = indices.reduce((v, i) => v?.[i], after[name]);
+        if (value !== undefined) reads.push(name + indices.map(i => '[' + i + ']').join('') + ' = ' + compactValue(value));
+      }
+    }
+    return reads.length ? 'Checking ' + [...new Set(reads)].join(', ') : 'Checking ' + condition;
+  }
+  if (statement?.startsWith('return ')) return 'Returning ' + statement.slice(7).replace(/;$/, '');
+  return `Line ${current.line} in ${current.callStack.at(-1) ?? 'main'} · No visible values changed.`;
 }

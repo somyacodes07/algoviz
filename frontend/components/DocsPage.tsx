@@ -1,3 +1,4 @@
+import javaMd from '../../docs/java-engine.md?raw';
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
@@ -40,6 +41,7 @@ interface DocsPageProps {
   homeHref: string;
   javascriptHref: string;
   cppHref: string;
+  javaHref: string;
 }
 
 type VisualTone = 'amber' | 'blue' | 'emerald' | 'slate';
@@ -111,19 +113,19 @@ const docsStructure: DocSection[] = [
       summary:
         'AlgoViz is built around one promise: every step should reveal what the program knows right now, not just what it eventually prints.',
       metrics: [
-        { label: 'Supported Modes', value: 'JavaScript + C++' },
-        { label: 'Execution Surface', value: 'Browser + Web Worker' },
+        { label: 'Supported Modes', value: 'JavaScript + Java + C++' },
+        { label: 'Execution Surface', value: 'Browser + Godbolt' },
         { label: 'Teaching Focus', value: 'DSA and recursion' },
       ],
       steps: [
         {
           label: 'Author',
-          detail: 'Write raw JavaScript or DSA-oriented C++ in the editor.',
+          detail: 'Choose JavaScript, Java or C++ in the web editor.',
           tone: 'amber',
         },
         {
           label: 'Translate',
-          detail: 'Normalize the source into browser-runnable logic and trace points.',
+          detail: 'Insert trace points before executing the program.',
           tone: 'blue',
         },
         {
@@ -257,18 +259,40 @@ const docsStructure: DocSection[] = [
     },
   },
   {
+    id: 'java-engine',
+    title: 'Java Execution Engine',
+    icon: <Terminal size={16} />,
+    content: javaMd,
+    visual: {
+      eyebrow: 'Java 21',
+      title: 'Trace a Java program from main to its final output',
+      summary: 'Open Main.java, paste a single file and supply any System.in values before running.',
+      metrics: [
+        { label: 'Compiler', value: 'OpenJDK 21' },
+        { label: 'Templates', value: '12 examples' },
+        { label: 'Platform', value: 'Web' },
+      ],
+      steps: [
+        { label: 'Prepare', detail: 'Choose a template or write a class with a main method.', tone: 'blue' },
+        { label: 'Run', detail: 'Godbolt receives your instrumented code and standard input.', tone: 'amber' },
+        { label: 'Inspect', detail: 'Step through variables, diagrams, stack frames and console output.', tone: 'emerald' },
+      ],
+      notes: ['Avoid sensitive code and input.', 'Shared links omit standard input.'],
+    },
+  },
+  {
     id: 'cpp-engine',
     title: 'C++ Execution Engine',
     icon: <Terminal size={16} />,
     content: transpilerMd,
     visual: {
       eyebrow: 'Dual-Engine C++',
-      title: 'Real GCC compilation with automatic local fallback',
+      title: 'Choose remote GCC or local Wasm Clang',
       summary:
-        'AlgoViz sends instrumented C++ to Wandbox for real GCC compilation. If the API is unreachable, it seamlessly falls back to a local C++→JS transpiler.',
+        'The web editor uses Godbolt by default. Choose Wasm Clang in Settings for local C++ compilation.',
       metrics: [
-        { label: 'Primary Engine', value: 'Wandbox (GCC)' },
-        { label: 'Fallback Engine', value: 'Local Transpiler' },
+        { label: 'Primary Engine', value: 'Godbolt (GCC)' },
+        { label: 'Local Engine', value: 'Wasm Clang' },
         { label: 'STL Support', value: 'vector, map, stack, queue' },
       ],
       steps: [
@@ -280,7 +304,7 @@ const docsStructure: DocSection[] = [
         {
           label: 'Compile',
           detail:
-            'Instrumented code is sent to Wandbox API for real GCC compilation and execution.',
+            'Instrumented code is sent to Godbolt API for real GCC compilation and execution.',
           tone: 'amber',
         },
         {
@@ -291,14 +315,14 @@ const docsStructure: DocSection[] = [
         {
           label: 'Fallback',
           detail:
-            'If Wandbox is down, automatically use the local C++→JS transpiler in a Web Worker.',
+            'If Wasm initialization fails, AlgoViz can send the program to Godbolt.',
           tone: 'slate',
         },
       ],
       notes: [
-        'The Wandbox API requires no API keys or credentials — it is fully public and free.',
-        'Compiler errors are shown directly to the user; network errors trigger the silent fallback.',
-        'The local transpiler covers DSA-focused C++ (vectors, loops, recursion) for offline use.',
+        'The Godbolt API requires no API keys or credentials — it is fully public and free.',
+        'Compiler errors appear in the editor.',
+        'Local execution requires the Wasm compiler bundle.',
       ],
       gallery: [
         {
@@ -408,7 +432,7 @@ const docsStructure: DocSection[] = [
       ],
       notes: [
         'Templates reduce blank-page friction when the real goal is understanding execution.',
-        'C++ templates work with both Wandbox (full C++) and the local transpiler (offline).',
+        'C++ templates work with Godbolt and local Wasm Clang.',
         'The palette makes the visualizer useful for both exploration and demonstration.',
       ],
     },
@@ -422,10 +446,10 @@ const docsStructure: DocSection[] = [
       eyebrow: 'Performance Insight',
       title: 'Live time complexity estimation from source structure and runtime behavior',
       summary:
-        'The Complexity tab estimates Big-O notation using AST analysis for JavaScript and timeline-based heuristics for C++, complete with hotspot heatmaps.',
+        'The Complexity tab estimates Big-O notation using AST analysis for JavaScript and timeline-based heuristics for Java and C++, complete with hotspot heatmaps.',
       metrics: [
         { label: 'JS Analysis', value: 'Acorn AST walk' },
-        { label: 'C++ Analysis', value: 'Timeline heuristic' },
+        { label: 'Java and C++ Analysis', value: 'Timeline heuristic' },
         { label: 'Visual Output', value: 'Heatmap + Big-O' },
       ],
       steps: [
@@ -447,8 +471,8 @@ const docsStructure: DocSection[] = [
         },
       ],
       notes: [
-        'Works for both JavaScript and C++ — JS uses AST analysis, C++ uses runtime trace heuristics.',
-        'The hotspot heatmap reveals which lines consume the most execution time.',
+        'Works for JavaScript, Java and C++ — JS uses AST analysis, Java and C++ use source and trace heuristics.',
+        'The hotspot heatmap reveals which lines appear most often in the trace.',
         'Supports O(1), O(log n), O(n), O(n log n), O(n²), O(n³), and O(2^n) detection.',
       ],
     },
@@ -503,8 +527,8 @@ const docsStructure: DocSection[] = [
         'A developer-focused reference covering the execution pipeline, module boundaries, timeline data format, and error categorization.',
       metrics: [
         { label: 'Frontend', value: 'React 19 + Vite' },
-        { label: 'Backend', value: 'Web Worker + Wandbox' },
-        { label: 'Parser', value: 'Tree-sitter WASM' },
+        { label: 'Backend', value: 'Worker, Wasm, Godbolt' },
+        { label: 'Parser', value: 'Acorn, Lezer, Tree-sitter' },
       ],
       steps: [
         {
@@ -514,7 +538,7 @@ const docsStructure: DocSection[] = [
         },
         {
           label: 'Execute',
-          detail: 'Wandbox (C++) or Web Worker (JS) produces a timeline of execution steps.',
+          detail: 'Java, C++ and JavaScript produce compatible execution timelines.',
           tone: 'blue',
         },
         {
@@ -531,7 +555,7 @@ const docsStructure: DocSection[] = [
       notes: [
         'Error types are categorized (transpile, runtime, timeout, worker, network, compiler) for clear UI feedback.',
         'Console output is stored incrementally in the worker and reconstructed in the frontend.',
-        'The Wandbox path and Web Worker path produce the same Timeline data structure.',
+        'The Godbolt path and Web Worker path produce the same Timeline data structure.',
       ],
     },
   },
@@ -544,11 +568,11 @@ const docsStructure: DocSection[] = [
       eyebrow: 'IDE Integration',
       title: 'Run AlgoViz directly inside Visual Studio Code',
       summary:
-        'The AlgoViz VS Code extension brings the entire visualizer experience offline and right next to your codebase without making any API calls.',
+        'The VS Code sidebar follows the active file, highlights each step and displays output beside your editor.',
       metrics: [
-        { label: 'Network Req', value: 'None (Offline)' },
+        { label: 'Network Req', value: 'Optional for C++' },
         { label: 'Environment', value: 'Webview UI' },
-        { label: 'C++ Engine', value: 'Local Transpiler' },
+        { label: 'C++ Engine', value: 'Wasm Clang' },
       ],
       steps: [
         {
@@ -564,14 +588,14 @@ const docsStructure: DocSection[] = [
         },
         {
           label: 'Execute',
-          detail: 'Run JavaScript or C++ seamlessly inside the IDE using the embedded worker.',
+          detail: 'Run JavaScript or C++ in the sidebar. Java is available on the web.',
           tone: 'amber',
         },
       ],
       notes: [
         'The extension automatically reads your active editor and detects if it is C++ or JS.',
-        'Because the extension uses the local transpiler for C++, it works completely offline.',
-        'The user interface is identical to the web app, maintaining full parity.',
+        'The sidebar defaults to Wasm Clang for C++.',
+        'Java programs run in the web visualizer.',
       ],
     },
   },
@@ -584,6 +608,7 @@ const DocsPage: React.FC<DocsPageProps> = ({
   homeHref,
   javascriptHref,
   cppHref,
+  javaHref,
 }) => {
   const [activeDoc, setActiveDoc] = useState(docsStructure[0].id);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -676,6 +701,12 @@ const DocsPage: React.FC<DocsPageProps> = ({
                 className="flex w-full items-center justify-center rounded border border-slate-900 bg-saffron-50 px-3 py-2 text-[11px] font-bold uppercase tracking-widest text-saffron-700 dark:border-slate-700 dark:bg-[var(--dark-surface-3)] dark:text-saffron-400"
               >
                 Open JS Visualizer
+              </a>
+              <a
+                href={javaHref}
+                className="flex w-full items-center justify-center rounded border border-slate-900 bg-rose-50 px-3 py-2 text-[11px] font-bold uppercase tracking-widest text-rose-700 dark:border-slate-700 dark:bg-[var(--dark-surface-3)] dark:text-rose-400"
+              >
+                Open Java Visualizer
               </a>
               <a
                 href={cppHref}

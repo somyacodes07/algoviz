@@ -10,6 +10,7 @@ import {
   Network,
   Terminal as TerminalIcon,
 } from 'lucide-react';
+import CallTreePanel from '../CallTreePanel';
 import VariablesPanel from '../VariablesPanel';
 import CallStackPanel from '../CallStackPanel';
 import PerformancePanel from '../PerformancePanel';
@@ -20,7 +21,7 @@ import { ExecutionStep, Timeline, ComplexityAnalysis } from '../../../types';
 import { AppSettings } from '../SettingsModal';
 import { describeStep, valuesEqual } from '../../utils/describeStep';
 
-type WorkspacePanel = 'variables' | 'stack' | 'performance' | 'diagrams';
+type WorkspacePanel = 'variables' | 'stack' | 'performance' | 'diagrams' | 'calls';
 
 interface WorkspaceVisualizerProps {
   activeTab: WorkspacePanel;
@@ -74,7 +75,10 @@ const WorkspaceVisualizer: React.FC<WorkspaceVisualizerProps> = ({
   }, []);
 
   const previousStep = timeline[currentStepIndex - 1];
-  const insight = useMemo(() => describeStep(currentStep, previousStep), [currentStep, previousStep]);
+  const sourceLines = useMemo(() => code?.split('\n'), [code]);
+  const insight = useMemo(() => currentStepIndex < 0 ? 'Run your code to explore each step.'
+    : describeStep(currentStep, previousStep, sourceLines?.[currentStep.line-1]), [currentStep, previousStep, currentStepIndex, sourceLines]);
+  const [showInsight, setShowInsight] = useState(false);
   const loopWarning = useMemo(() => {
     if (currentStepIndex < 100) return null;
     const slice = timeline.slice(Math.max(0, currentStepIndex - 100), currentStepIndex + 1);
@@ -88,6 +92,7 @@ const WorkspaceVisualizer: React.FC<WorkspaceVisualizerProps> = ({
     { id: 'diagrams', label: 'Visualization' },
     { id: 'variables', label: 'Variables' },
     { id: 'stack', label: 'Call stack' },
+    { id: 'calls', label: 'Call tree' },
     { id: 'performance', label: 'Complexity' },
   ];
 
@@ -113,15 +118,15 @@ const WorkspaceVisualizer: React.FC<WorkspaceVisualizerProps> = ({
   }, [panelMenuOpen]);
 
   return (
-    <div className="relative h-full min-h-0 w-full flex flex-col flex-1 bg-slate-50 dark:bg-[var(--dark-surface)] border-[2px] border-slate-900 dark:border-[var(--dark-border)] shadow-[2px_2px_0_#1e293b] dark:shadow-[3px_3px_0_var(--dark-shadow)] z-10 overflow-hidden">
-      <div className="flex items-center justify-between gap-3 px-3 sm:px-4 py-2.5 border-b-[2px] border-slate-900 dark:border-[var(--dark-border)] bg-white dark:bg-[var(--dark-surface)] shrink-0">
+    <div className="visual-pane relative h-full min-h-0 w-full flex flex-col flex-1 bg-slate-50 dark:bg-[var(--dark-surface)] border-[2px] border-slate-900 dark:border-[var(--dark-border)] shadow-[2px_2px_0_#1e293b] dark:shadow-[3px_3px_0_var(--dark-shadow)] z-10 overflow-hidden">
+      <div className="visual-toolbar flex items-center justify-between gap-3 px-3 sm:px-4 py-2.5 border-b-[2px] border-slate-900 dark:border-[var(--dark-border)] bg-white dark:bg-[var(--dark-surface)] shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           {panel === 'diagrams' ? <Network size={16} className={isSaffron ? 'text-saffron-500' : 'text-blue-500'} /> : panel === 'variables' ? <Code2 size={16} className={isSaffron ? 'text-saffron-500' : 'text-blue-500'} /> : panel === 'stack' ? <Layers size={16} className={isSaffron ? 'text-saffron-500' : 'text-blue-500'} /> : <Activity size={16} className={isSaffron ? 'text-saffron-500' : 'text-blue-500'} />}
-          <span className="text-xs sm:text-sm font-black text-slate-900 dark:text-slate-100">{panelHeading}</span>
+          <span className="visual-label text-xs sm:text-sm font-black text-slate-900 dark:text-slate-100">Workspace</span>
           {currentStep.line > 0 && <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">Line {currentStep.line}</span>}
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <span className="hidden sm:inline text-[9px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">Panel</span>
+
           <div
             ref={panelMenuRef}
             className="relative"
@@ -159,7 +164,7 @@ const WorkspaceVisualizer: React.FC<WorkspaceVisualizerProps> = ({
               <div
                 role="menu"
                 aria-label="Workspace panels"
-                className="absolute right-0 top-[calc(100%+8px)] z-50 min-w-[190px] overflow-hidden border-2 border-slate-900 bg-white p-1.5 shadow-[4px_4px_0_#0f172a] dark:border-[var(--dark-border-bright)] dark:bg-[var(--dark-surface-2)] dark:shadow-[4px_4px_0_var(--dark-shadow)]"
+                className="workspace-menu absolute right-0 top-[calc(100%+8px)] z-50 min-w-[190px] overflow-y-auto border-2 border-slate-900 bg-white p-1.5 shadow-[4px_4px_0_#0f172a] dark:border-[var(--dark-border-bright)] dark:bg-[var(--dark-surface-2)] dark:shadow-[4px_4px_0_var(--dark-shadow)]"
               >
                 {panelOptions.map((option) => {
                   const selected = option.id === panel;
@@ -206,10 +211,12 @@ const WorkspaceVisualizer: React.FC<WorkspaceVisualizerProps> = ({
         </div>
       </div>
 
-      <div className="flex items-center gap-2 px-3 sm:px-4 py-2 border-b border-slate-200 dark:border-[var(--dark-border-dim)] bg-slate-50 dark:bg-[var(--dark-base)] min-h-10 shrink-0" aria-live="polite" aria-atomic="true">
+      {settings.showExplanations && <button type="button" className="step-insight" aria-expanded={showInsight}
+        title={insight} onClick={() => setShowInsight(open => !open)}>
         <span className={`w-2 h-2 rounded-full shrink-0 ${accentBg}`} />
-        <p className="text-[11px] sm:text-xs font-medium text-slate-700 dark:text-slate-300 truncate">{insight}</p>
-      </div>
+        <span aria-live="polite" className={showInsight ? 'break-words min-w-0' : 'truncate'}>{insight}</span>
+        {showInsight ? <ChevronUp size={13}/> : <ChevronDown size={13}/>}
+      </button>}
 
       {loopWarning && (
         <div className="flex items-center gap-2 px-3 py-2 text-[11px] text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 border-b border-amber-300 dark:border-amber-800 shrink-0">
@@ -237,11 +244,15 @@ const WorkspaceVisualizer: React.FC<WorkspaceVisualizerProps> = ({
         {panel === 'variables' && (
           <VariablesPanel variables={currentStep.variables || {}} prevVariables={prevStepVariables.variables || {}} themeColor={themeColor} pinnedVars={pinnedVars} onTogglePin={handleTogglePin} timeline={timeline} currentStepIndex={currentStepIndex} onSeekStep={onSeekStep} />
         )}
+        {panel === 'calls' && <CallTreePanel timeline={timeline} index={currentStepIndex} seek={(step) => {
+          if (playerControlsProps?.isPlaying) playerControlsProps.onPlayPause();
+          onSeekStep?.(step);
+        }} />}
         {panel === 'stack' && <CallStackPanel stack={currentStep.callStack || []} themeColor={themeColor} timeline={timeline} currentStepIndex={currentStepIndex} />}
         {panel === 'performance' && <PerformancePanel timeline={timeline} currentStepIndex={currentStepIndex} analysis={complexityAnalysis} themeColor={themeColor} />}
       </div>
 
-      <div className={`flex flex-col border-t-[2px] border-slate-900 dark:border-[var(--dark-border)] bg-white dark:bg-[var(--dark-base)] transition-[height] duration-200 ease-out ${consoleExpanded ? 'h-40 sm:h-48 shrink-0' : 'h-10 shrink-0'}`}>
+      <div className={`workspace-console flex flex-col border-t-[2px] border-slate-900 dark:border-[var(--dark-border)] bg-white dark:bg-[var(--dark-base)] transition-[height] duration-200 ease-out ${consoleExpanded ? 'h-40 sm:h-48 shrink-0' : 'h-10 shrink-0'}`}>
         <button
           type="button"
           className="h-10 flex flex-shrink-0 items-center justify-between px-4 hover:bg-slate-50 dark:hover:bg-[var(--dark-surface-2)] transition-colors w-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue-500"

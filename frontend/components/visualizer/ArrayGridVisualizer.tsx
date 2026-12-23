@@ -9,6 +9,8 @@ import { CellAccess, displayValue } from './codeAccess';
 
 
 interface ArrayGridVisualizerProps {
+  stepIndex?: number;
+  playSpeed?: number;
   variables: VariableMap;
   prevVariables: VariableMap;
   events?: VisualizationEvent[];
@@ -111,6 +113,7 @@ export function buildArrayGridPreview(variables: VariableMap, prevVariables: Var
 }
 
 export const ArrayGridVisualizer: React.FC<ArrayGridVisualizerProps> = ({
+  stepIndex, playSpeed,
   variables,
   prevVariables,
   events = [],
@@ -261,13 +264,36 @@ export const ArrayGridVisualizer: React.FC<ArrayGridVisualizerProps> = ({
     };
   }, [viewAsHeap, preview]);
 
+  const lastStep = useRef<number | undefined>(undefined);
+  useLayoutEffect(() => {
+    const previous = lastStep.current;
+    lastStep.current = stepIndex;
+    const viewport = arrayViewportRef.current;
+    if (!viewport || previous === undefined || stepIndex !== previous + 1 ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const pair = events.find(e => e.type === 'swap' && e.variable === sourceName)?.indices;
+    if (!pair) return;
+    const [first, second] = pair.map(i => viewport.querySelector<HTMLElement>(`[data-array-value="${i}"]`));
+    if (!first || !second) return;
+    const dx = second.getBoundingClientRect().left - first.getBoundingClientRect().left;
+    const animations = [first, second].map((el, i) => {
+      const direction = i ? -1 : 1;
+      return el.animate([
+        {transform: `translateX(${direction * dx}px)`},
+        {transform: `translate(${direction * dx / 2}px, ${direction * 19}px)`},
+        {transform: 'translate(0,0)'},
+      ], {duration: Math.min(380, playSpeed ?? 380), easing: 'ease-in-out'});
+    });
+    return () => animations.forEach(a => a.cancel());
+  }, [stepIndex, sourceName, events, playSpeed]);
+
   const activeArrayIndices = useMemo(() => {
     if (!preview || preview.type !== 'array') return [];
-    const pointers = ['i', 'j', 'k', 'left', 'right', 'low', 'high', 'lo', 'hi', 'mid', 'current', 'curr', 'index', 'start', 'end'];
+    const pointers = [...(indexVars?.[0] ?? []), 'i', 'j', 'k', 'left', 'right', 'low', 'high', 'lo', 'hi', 'mid', 'current', 'curr', 'index', 'start', 'end'];
     return pointers
       .map((name) => variables[name])
       .filter((value): value is number => Number.isInteger(value) && value >= 0 && value < preview.value.length);
-  }, [preview, variables]);
+  }, [preview, variables, indexVars]);
 
   const activeMatrixTarget = useMemo(() => {
     if (!preview || preview.type !== 'matrix') return null;
@@ -284,21 +310,24 @@ export const ArrayGridVisualizer: React.FC<ArrayGridVisualizerProps> = ({
     let first = sorted[0];
     let last = sorted[sorted.length - 1];
     if (last - first + 1 > capacity) {
-      const preferredValue = variables.i ?? variables.current ?? variables.curr ?? variables.mid ?? variables.left ?? first;
+      const preferredValue = accesses.at(-1)?.indices[0] ?? variables.mid ?? variables.j ?? variables.i ?? first;
       const preferred = typeof preferredValue === 'number' ? preferredValue : first;
       first = Number.isInteger(preferred) && preferred >= 0 ? preferred : first;
       last = first;
     }
     // Include the row's horizontal inset so small arrays and virtual windows
     // use the same index-to-scroll coordinate system.
-    const left = 8 + first * ARRAY_ITEM_STRIDE;
-    const right = (last + 1) * ARRAY_ITEM_STRIDE;
+    const firstCell = viewport.querySelector<HTMLElement>(`[data-array-value="${first}"]`);
+    const lastCell = viewport.querySelector<HTMLElement>(`[data-array-value="${last}"]`);
+    const stride = firstCell ? firstCell.parentElement!.offsetWidth + (fitSmallArray ? 6 : 8) : ARRAY_ITEM_STRIDE;
+    const left = 8 + first * stride;
+    const right = last * stride + (lastCell?.offsetWidth ?? 64) + 8;
     if (left < viewport.scrollLeft || right > viewport.scrollLeft + viewport.clientWidth) {
       const nextLeft = Math.max(0, left - Math.max(0, (viewport.clientWidth - (right - left)) / 2));
-      viewport.scrollTo({ left: nextLeft, behavior: 'smooth' });
+      viewport.scrollTo({ left: nextLeft, behavior: 'auto' });
       requestAnimationFrame(updateArrayWindow);
     }
-  }, [activeArrayIndices, arrayLength, updateArrayWindow, variables]);
+  }, [activeArrayIndices, arrayLength, updateArrayWindow, variables, fitSmallArray, accesses]);
 
   useEffect(() => {
     const viewport = matrixViewportRef.current;
@@ -343,9 +372,9 @@ export const ArrayGridVisualizer: React.FC<ArrayGridVisualizerProps> = ({
     Object.entries(variables).forEach(([name, val]) => {
       if (typeof val === 'number' && Number.isInteger(val) && val >= 0 && val < arr.length) {
         // With the code available, a pointer is a variable used inside arr[...]; otherwise guess, minus common constants.
-        const ignored = new Set(['n', 'limit', 'target', 'sum', 'length']);
+        const bounds = /^(lo|hi|low|high|left|right|mid|start|end|slow|fast|windowStart|windowEnd)$/i;
         const conventional = /^(i|j|k|lo|hi|low|high|left|right|mid|start|end|l|r|p|q|slow|fast|curr|current|index|idx|ptr|pos)$/;
-        if (declaredIndexes ? declaredIndexes.includes(name) || conventional.test(name) : !ignored.has(name)) {
+        if (declaredIndexes?.length ? declaredIndexes.includes(name) || bounds.test(name) : conventional.test(name)) {
           if (!activePointers.has(val)) activePointers.set(val, []);
           activePointers.get(val)!.push(name);
         }
@@ -392,7 +421,7 @@ export const ArrayGridVisualizer: React.FC<ArrayGridVisualizerProps> = ({
     }
 
     // Detect swap pattern
-    let swapIndices: [number, number] | null = null;
+    let swapIndices = explicitArrayEvents.find(event => event.type === 'swap')?.indices ?? null;
     if (changedIndices.size === 2 && prevArr) {
       const [a, b] = Array.from(changedIndices);
       if (prevArr.at(a) === arr.at(b) && prevArr.at(b) === arr.at(a)) {
@@ -405,7 +434,7 @@ export const ArrayGridVisualizer: React.FC<ArrayGridVisualizerProps> = ({
     const writeIndices = new Set(accesses.filter((a) => a.write && a.indices.length === 1).map((a) => a.indices[0]));
 
     return (
-      <section className={`${theme.panelClass} p-4`}>
+      <section className={`${theme.panelClass} array-panel p-4`}>
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-2 flex-wrap">
             <span className={theme.badgeClass}>
@@ -429,7 +458,7 @@ export const ArrayGridVisualizer: React.FC<ArrayGridVisualizerProps> = ({
             )}
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <h3 className="text-sm font-black uppercase tracking-[0.22em] text-slate-700 dark:text-slate-300">
+            <h3 className="array-name truncate text-sm font-black uppercase tracking-[0.22em] text-slate-700 dark:text-slate-300">
               {preview.sourceName}
             </h3>
             {onEnlarge && (
@@ -470,7 +499,7 @@ export const ArrayGridVisualizer: React.FC<ArrayGridVisualizerProps> = ({
           </div>
         )}
 
-        <div ref={arrayViewportRef} role="region" aria-label={`${preview.sourceName} array diagram`} tabIndex={0} onScroll={updateArrayWindow} className="diagram-viewport custom-scrollbar mt-6 pb-4 pt-16 min-h-[190px] w-full">
+        <div ref={arrayViewportRef} role="region" aria-label={`${preview.sourceName} array diagram`} tabIndex={0} onScroll={updateArrayWindow} className={`diagram-viewport array-scroll custom-scrollbar pb-4 w-full ${activePointers.size ? "with-pointers" : ""} ${arrayViewType === "bars" ? "bars-only" : ""}`}>
           <div className={`flex min-w-full items-end px-2 ${fitSmallArray ? 'w-full gap-1.5' : 'w-max gap-2'}`}>
             {virtualized && <div aria-hidden="true" className="shrink-0" style={{ width: renderStart * ARRAY_ITEM_STRIDE }} />}
             {visibleItems.map((i) => {
@@ -530,7 +559,7 @@ export const ArrayGridVisualizer: React.FC<ArrayGridVisualizerProps> = ({
               <motion.div
                 key={i}
                 layout
-                style={fitSmallArray ? { flex: '1 1 64px', minWidth: 24, maxWidth: 64 } : undefined}
+                style={fitSmallArray ? { flex: '1 1 64px', minWidth: 42, maxWidth: 64 } : undefined}
                 className={`relative flex w-16 flex-col items-center ${fitSmallArray ? 'shrink' : 'shrink-0'}`}
               >
                 {/* Sliding Window Brackets & Link Lines */}
@@ -547,35 +576,30 @@ export const ArrayGridVisualizer: React.FC<ArrayGridVisualizerProps> = ({
                 )}
                 {/* Pointer Arrow Flags */}
                 {hasPointers && (
-                  <div className="absolute -top-10 left-0 right-0 flex flex-col items-center z-20">
-                    <div className="flex gap-0.5 pointer-events-none">
-                      {pointers.map((p) => {
+                  <div className="pointer-flag absolute bottom-full mb-1 left-0 right-0 flex flex-col items-center z-20" title={pointers.join(", ")}>
+                    <div className="flex w-full justify-center">
+                      {pointers.slice(0, 1).map((p) => {
                         const pc = getArrayPointerColor(p);
                         return (
                           <span
                             key={p}
-                            className={`px-1.5 py-0.5 border-[2px] ${pc.border} ${pc.bg} ${pc.text} text-[9px] font-black uppercase tracking-wider shadow-[2px_2px_0_rgba(0,0,0,0.25)]`}
+                            className={`truncate max-w-full px-1 py-0.5 border-[2px] ${pc.border} ${pc.bg} ${pc.text} text-[9px] font-black uppercase tracking-wider shadow-[2px_2px_0_rgba(0,0,0,0.25)]`}
                           >
-                            {p}
+                            {pointers.join(',').length <= 5 ? pointers.join(',') : p.slice(0, 3) + (pointers.length > 1 ? '+' + (pointers.length - 1) : '…')}
                           </span>
                         );
                       })}
                     </div>
-                    <motion.div
-                      animate={{ y: [0, 3, 0] }}
-                      transition={{ duration: 1.2, repeat: Infinity, ease: 'easeInOut' }}
-                      className="text-slate-900 dark:text-slate-300 mt-0.5"
-                    >
-                      <ArrowDown size={12} strokeWidth={3} />
-                    </motion.div>
+                    <ArrowDown size={12} strokeWidth={3} />
                   </div>
                 )}
 
+                <div data-array-value={i} title={displayValue(val)} className="array-value w-full relative">
                 {/* Numeric bar */}
                 {isNum && (
                   <div className="w-full h-24 flex items-end justify-center mb-1 relative">
                     {arrayViewType === 'bars' && (
-                      <span className="absolute -top-5 font-mono font-black text-xs text-slate-800 dark:text-slate-200">
+                      <span className="absolute -top-5 max-w-full truncate font-mono font-black text-xs text-slate-800 dark:text-slate-200">
                         {val === null ? 'nil' : String(val)}
                       </span>
                     )}
@@ -598,7 +622,7 @@ export const ArrayGridVisualizer: React.FC<ArrayGridVisualizerProps> = ({
                       ...(cellBackgroundColor ? { backgroundColor: cellBackgroundColor } : {}),
                       ...(cellBorderColor ? { borderColor: cellBorderColor } : {}),
                     } : undefined}
-                    className={`w-full text-center py-2.5 border-[3px] text-base font-mono font-black border-slate-900 ${cellBg} ${cellBorder} ${cellText} shadow-[3px_3px_0_#0f172a] dark:shadow-[3px_3px_0_var(--dark-shadow)] relative z-10 ${isRead ? 'outline outline-2 outline-dashed outline-sky-500 outline-offset-2' : ''}`}
+                    className={`w-full truncate text-center py-2.5 border-[3px] text-base font-mono font-black border-slate-900 ${cellBg} ${cellBorder} ${cellText} shadow-[3px_3px_0_#0f172a] dark:shadow-[3px_3px_0_var(--dark-shadow)] relative z-10 ${isRead ? 'outline outline-2 outline-dashed outline-sky-500 outline-offset-2' : ''}`}
                   >
                     {displayValue(val)}
                   </div>
@@ -611,12 +635,13 @@ export const ArrayGridVisualizer: React.FC<ArrayGridVisualizerProps> = ({
                   )
                 )}
 
+                </div>
                 {/* Index label */}
                 <span className="text-[10px] mt-2 font-mono font-bold text-slate-400 dark:text-slate-500">
                   [{i}]
                 </span>
                 {(isWritten || isRead) && (
-                  <span className={`mt-0.5 px-1 text-[8px] font-black uppercase tracking-wider ${isWritten ? 'bg-orange-500 text-white' : 'bg-sky-500 text-white'}`}>
+                  <span className={`absolute top-full mt-0.5 px-1 text-[8px] font-black uppercase tracking-wider ${isWritten ? 'bg-orange-500 text-white' : 'bg-sky-500 text-white'}`}>
                     {isWritten ? 'write' : 'read'}
                   </span>
                 )}
@@ -720,7 +745,7 @@ export const ArrayGridVisualizer: React.FC<ArrayGridVisualizerProps> = ({
   }
 
   return (
-    <section className={`${theme.panelClass} p-4`}>
+    <section className={`${theme.panelClass} array-panel p-4`}>
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-2">
           <span className={theme.badgeClass}>
@@ -728,7 +753,7 @@ export const ArrayGridVisualizer: React.FC<ArrayGridVisualizerProps> = ({
           </span>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <h3 className="text-sm font-black uppercase tracking-[0.22em] text-slate-700 dark:text-slate-300">
+          <h3 className="array-name truncate text-sm font-black uppercase tracking-[0.22em] text-slate-700 dark:text-slate-300">
             {preview.sourceName}
           </h3>
           {onEnlarge && (

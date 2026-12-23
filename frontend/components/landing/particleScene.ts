@@ -10,7 +10,9 @@ export interface SceneState {
   step: number;
   current: number;
   graphStep: number;
-  lang: number;
+  cpp: number;
+  java: number;
+  python: number;
   fade: number;
   offsetX: number;
   offsetY: number;
@@ -27,8 +29,9 @@ in vec3 aFrom;
 in vec3 aTo;
 in vec3 aMeta;  // rand, edge flags (tree + 2 * graph), bar index
 in vec3 aFlow;  // tree enter, tree exit, graph order
-uniform float uF, uAspect, uStep, uCurrent, uGraphStep, uLang, uFade, uPixel, uScale, uRotY, uTurb, uBarMoving, uShadowPass, uBurst;
+uniform float uF, uAspect, uStep, uCurrent, uGraphStep, uFade, uPixel, uScale, uRotY, uTurb, uBarMoving, uShadowPass, uBurst;
 uniform int uFromId, uToId;
+uniform vec3 uLanguage;
 uniform vec2 uOffset, uMouse, uShadow;
 uniform vec3 uCard, uLine, uInk;
 uniform float uBarX[${BAR_COUNT}];
@@ -81,8 +84,10 @@ vec4 look(int id, vec3 accent, vec3 second) {
 }
 
 void main() {
-  vec3 accent = mix(SAFFRON, AZURE, uLang);
-  vec3 second = mix(AZURE, SAFFRON, uLang);
+  // Independent weights let a hover move directly between any two palettes.
+  float js = 1.0 - uLanguage.x - uLanguage.y - uLanguage.z;
+  vec3 accent = js * SAFFRON + uLanguage.x * AZURE + uLanguage.y * vec3(0.745, 0.071, 0.235) + uLanguage.z * vec3(0.016, 0.471, 0.341);
+  vec3 second = js * AZURE + uLanguage.x * SAFFRON + uLanguage.y * vec3(0.992, 0.643, 0.686) + uLanguage.z * vec3(0.431, 0.906, 0.718);
 
   // Each particle travels on its own fixed arc, so a morph never shimmers.
   float r = aMeta.x;
@@ -396,7 +401,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: { reduced: boolean 
     mouse.x += (mouse.tx - mouse.x) * 0.1;
     mouse.y += (mouse.ty - mouse.y) * 0.1;
 
-    const values = [state.morph, state.step, state.current, state.graphStep, state.lang, state.fade, state.offsetX, state.offsetY, state.scale, state.rotY, state.barMoving, state.burst, mouse.x, mouse.y];
+    const values = [state.morph, state.step, state.current, state.graphStep, state.cpp, state.java, state.python, state.fade, state.offsetX, state.offsetY, state.scale, state.rotY, state.barMoving, state.burst, mouse.x, mouse.y];
     let changed = dirty;
     for (let i = 0; i < values.length; i++) {
       if (Math.abs(values[i] - last[i]) > 0.0002) changed = true;
@@ -428,7 +433,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: { reduced: boolean 
     gl.uniform1f(u('uStep'), state.step);
     gl.uniform1f(u('uCurrent'), state.current);
     gl.uniform1f(u('uGraphStep'), state.graphStep);
-    gl.uniform1f(u('uLang'), state.lang);
+    gl.uniform3f(u('uLanguage'), state.cpp, state.java, state.python);
     gl.uniform1f(u('uFade'), state.fade);
     gl.uniform1f(u('uScale'), state.scale);
     gl.uniform1f(u('uRotY'), state.rotY);

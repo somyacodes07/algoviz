@@ -8,7 +8,7 @@ interface LogoProps {
 const Logo: React.FC<LogoProps> = ({ className = 'w-8 h-8', language = 'javascript' }) => {
   // Determine accent color based on language mode
   const accentStroke =
-    language === 'c++'
+    language === 'python' ? 'stroke-emerald-600' : language === 'java' ? 'stroke-rose-600' : language === 'c++'
       ? 'stroke-blue-500' // Blue for C++
       : 'stroke-[#f97316]'; // Saffron orange for JS
 

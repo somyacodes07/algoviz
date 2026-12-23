@@ -1,9 +1,12 @@
+import { languages } from '../languages';
+import { ROUTES as paths } from '../routes';
+import { Terminal as PythonIcon } from 'lucide-react';
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
-import { BookOpen, Code2, Cpu, Eye, Layers, Moon, Star, Sun, Terminal } from 'lucide-react';
+import { BookOpen, Coffee, Code2, Cpu, Eye, Layers, Moon, Star, Sun, Terminal } from 'lucide-react';
 import editorPreview from '../../assets/editor.png';
 import { HOME_FAQ_ITEMS } from '../seo';
 import { barSlotX, createScene, ParticleScene, SceneState, TREE_H, TREE_W } from './landing/particleScene';
@@ -22,6 +25,7 @@ interface HomePageProps {
   docsHref: string;
   javascriptHref: string;
   cppHref: string;
+  javaHref: string;
   toggleTheme: (e: React.MouseEvent<HTMLElement>) => void;
   theme: 'light' | 'dark';
   onHoverLanguage?: (lang: string | null) => void;
@@ -44,9 +48,9 @@ const T = {
   traceSub: 'A real run of fibonacci(6). Press run, step one line at a time, or tap a node to jump to that call.',
   whyTitle: 'Why use AlgoViz?',
   featureTitle: 'See the interface before you start',
-  featureSub: 'A code editor, variable inspector, console playback, and call stack timeline in one place, for JavaScript and C++.',
-  launchTitle: 'Launch into JavaScript or C++',
-  launchDesc: 'Get straight to the right visualizer, whether you want to trace JavaScript logic or inspect C++ algorithm flow.',
+  featureSub: 'A code editor, variable inspector, console playback, and call stack timeline in one place, for JavaScript, Java, C++ and Python.',
+  launchTitle: 'Launch into JavaScript, Java, C++ or Python',
+  launchDesc: 'Choose a language to open its visualizer.',
   followTitle: 'Follow variables, stack frames, and console output',
   followDesc: 'The workbench focuses on the runtime state that matters during recursion, sorting, graph traversal, and debugging.',
   faqTitle: 'Frequently asked questions',
@@ -58,7 +62,7 @@ const FEATURES = [
     icon: Terminal,
     color: '#bfdbfe',
     title: 'Multi-language support',
-    desc: 'Learn web paradigms in JavaScript or dig into memory management in C++.',
+    desc: 'Step through the same algorithm in JavaScript, Java, C++ or Python.',
   },
   {
     icon: Eye,
@@ -75,7 +79,7 @@ const FEATURES = [
 ];
 
 const STATS = [
-  { label: 'Languages', value: '2+' },
+  { label: 'Languages', value: '4' },
   { label: 'Algorithms', value: '50+' },
   { label: 'Execution steps', value: '10,000+' },
   { label: 'Open source', value: '100%' },
@@ -88,7 +92,15 @@ const FILES = [
     label: 'JavaScript',
     className: 'lp-file-js',
     icon: Code2,
-    code: ['function fibonacci(n) {', '  if (n <= 1) return n;', '  return fibonacci(n - 1) + fibonacci(n - 2);', '}'],
+    code: ['function fib(n) {', '  if (n <= 1) return n;', '  return fib(n-1) + fib(n-2);', '}'],
+  },
+  {
+    name: 'Main.java',
+    lang: 'java' as const,
+    label: 'Java',
+    className: 'lp-file-java',
+    icon: Coffee,
+    code: ['static int fib(int n) {', '  if (n < 2) return n;', '  return fib(n-1) + fib(n-2);', '}'],
   },
   {
     name: 'main.cpp',
@@ -96,7 +108,15 @@ const FILES = [
     label: 'C++',
     className: 'lp-file-cpp',
     icon: Cpu,
-    code: ['int fibonacci(int n) {', '  if (n <= 1) return n;', '  return fibonacci(n - 1) + fibonacci(n - 2);', '}'],
+    code: ['int fib(int n) {', '  if (n <= 1) return n;', '  return fib(n-1) + fib(n-2);', '}'],
+  },
+  {
+    name: 'main.py',
+    lang: 'python' as const,
+    label: 'Python',
+    className: 'lp-file-python',
+    icon: PythonIcon,
+    code: ['def fib(n):', '    if n < 2:', '        return n', '    return fib(n-1) + fib(n-2)'],
   },
 ];
 
@@ -119,6 +139,7 @@ const HomePage: React.FC<HomePageProps> = ({
   docsHref,
   javascriptHref,
   cppHref,
+  javaHref,
   toggleTheme,
   theme,
   onHoverLanguage,
@@ -128,15 +149,29 @@ const HomePage: React.FC<HomePageProps> = ({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<ParticleScene | null>(null);
   const lenisRef = useRef<Lenis | null>(null);
-  const langRef = useRef({ value: language === 'c++' ? 1 : 0 });
+  const [focusLang, setFocusLang] = useState<string | null>(null);
+  const langRef = useRef({ cpp: Number(language === 'c++'), java: Number(language === 'java'), python: Number(language === 'python') });
   const playhead = useRef({ step: 0, current: 0, burst: 0 });
   const prefersReducedMotion = useReducedMotion();
   const reduced = Boolean(prefersReducedMotion);
 
-  const activeLang = hoverLang ?? (language === 'c++' ? 'c++' : 'javascript');
+  const previewLang = hoverLang ?? focusLang;
+  const activeLang = previewLang ?? language;
 
   useEffect(() => {
-    gsap.to(langRef.current, { value: activeLang === 'c++' ? 1 : 0, duration: reduced ? 0 : 0.35, ease: 'power2.out' });
+    onHoverLanguage?.(previewLang);
+    return () => onHoverLanguage?.(null);
+  }, [previewLang, onHoverLanguage]);
+
+  useEffect(() => {
+    const tween = gsap.to(langRef.current, {
+      cpp: Number(activeLang === 'c++'),
+      python: Number(activeLang === 'python'),
+      java: Number(activeLang === 'java'),
+      duration: reduced ? 0 : 0.35,
+      ease: 'power2.out',
+    });
+    return () => { tween.kill(); };
   }, [activeLang, reduced]);
 
   useEffect(() => {
@@ -192,7 +227,9 @@ const HomePage: React.FC<HomePageProps> = ({
         step: 0,
         current: 0,
         graphStep: 0,
-        lang: 0,
+        cpp: 0,
+        java: 0,
+        python: 0,
         fade: 1,
         offsetX: 0,
         offsetY: 0,
@@ -265,7 +302,9 @@ const HomePage: React.FC<HomePageProps> = ({
           const seg = (p: number) => (reduced ? Math.round(p) : p);
           const targetMorph = Math.min(introState.morph + seg(barsIn.progress) + seg(graphIn.progress) + seg(pulseIn.progress), 4);
           state.morph = reduced ? targetMorph : Math.abs(targetMorph - state.morph) < 0.0005 ? targetMorph : damp(state.morph, targetMorph);
-          state.lang = langRef.current.value;
+          state.cpp = langRef.current.cpp;
+          state.java = langRef.current.java;
+          state.python = langRef.current.python;
           state.burst = playhead.current.burst;
 
           // In the hero the tree runs by itself; after that it follows the debugger's playhead.
@@ -409,7 +448,7 @@ const HomePage: React.FC<HomePageProps> = ({
         if (cancelled) return;
         ScrollTrigger.refresh();
         if (!boot) {
-          intro.play();
+          intro.progress(1);
           return;
         }
         // Shutter: the loading window drops out and the two halves slide away.
@@ -457,9 +496,9 @@ const HomePage: React.FC<HomePageProps> = ({
   const selectRef = useRef(onSelectLanguage);
   selectRef.current = onSelectLanguage;
   const launch = useCallback(
-    (lang: 'javascript' | 'c++', origin: HTMLElement, startingCode?: string) => {
+    (lang: keyof typeof languages, origin: HTMLElement, startingCode?: string) => {
       playLaunchTransition(origin, {
-        name: lang === 'c++' ? 'main.cpp' : 'index.js',
+        name: languages[lang].file,
         lang,
         reduced,
         navigate: () => selectRef.current(lang, startingCode),
@@ -468,24 +507,20 @@ const HomePage: React.FC<HomePageProps> = ({
     [reduced],
   );
 
-  const launchProps = (lang: 'javascript' | 'c++') => ({
-    href: lang === 'c++' ? cppHref : javascriptHref,
+  const launchProps = (lang: keyof typeof languages) => ({
+    href: lang === 'python' ? paths.visualizerPython : lang === 'java' ? javaHref : lang === 'c++' ? cppHref : javascriptHref,
     onClick: (e: React.MouseEvent<HTMLElement>) => {
       // Let the browser handle open-in-new-tab clicks.
       if (e.metaKey || e.ctrlKey || e.shiftKey) return;
       e.preventDefault();
       launch(lang, e.currentTarget);
     },
-    onMouseEnter: () => {
-      setHoverLang(lang);
-      onHoverLanguage?.(lang);
+    onMouseEnter: () => setHoverLang(lang),
+    onMouseLeave: () => setHoverLang(null),
+    onFocus: (event: React.FocusEvent<HTMLAnchorElement>) => {
+      if (event.currentTarget.matches(':focus-visible')) setFocusLang(lang);
     },
-    onMouseLeave: () => {
-      setHoverLang(null);
-      onHoverLanguage?.(null);
-    },
-    onFocus: () => setHoverLang(lang),
-    onBlur: () => setHoverLang(null),
+    onBlur: () => setFocusLang(null),
   });
 
   const docsProps = {
@@ -497,7 +532,7 @@ const HomePage: React.FC<HomePageProps> = ({
   };
 
   return (
-    <div ref={rootRef} className="lp" data-lang={activeLang === 'c++' ? 'cpp' : 'js'} data-reduced={reduced}>
+    <div ref={rootRef} className="lp" data-lang={activeLang === 'python' ? 'python' : activeLang === 'java' ? 'java' : activeLang === 'c++' ? 'cpp' : 'js'} data-reduced={reduced}>
       <div className="lp-stage" aria-hidden="true">
         <canvas ref={canvasRef} />
       </div>
@@ -545,17 +580,23 @@ const HomePage: React.FC<HomePageProps> = ({
                 <span className="lp-code-word">
                   <b>code</b>
                 </span>
-                <span className="lp-poster-tag">JS + C++</span>
+                <span className="lp-poster-tag">JS + Java + C++ + Python</span>
               </span>
               <span className="lp-h1-line">really works.</span>
             </h1>
             <p className="lp-lede lp-intro">{T.heroSub}</p>
             <div className="lp-launchers lp-intro">
               <a {...launchProps('javascript')} className="lp-launch lp-launch-js lp-press">
-                <Code2 size={20} strokeWidth={2.5} /> Launch index.js
+                <Code2 size={20} strokeWidth={2.5} /> index.js
+              </a>
+              <a {...launchProps('java')} className="lp-launch lp-launch-java lp-press">
+                <Coffee size={20} strokeWidth={2.5} /> Main.java
               </a>
               <a {...launchProps('c++')} className="lp-launch lp-launch-cpp lp-press">
-                <Cpu size={20} strokeWidth={2.5} /> Launch main.cpp
+                <Cpu size={20} strokeWidth={2.5} /> main.cpp
+              </a>
+              <a {...launchProps('python')} className="lp-launch lp-launch-python lp-press">
+                <PythonIcon size={20} strokeWidth={2.5} /> main.py
               </a>
             </div>
             <div className="lp-hero-links lp-intro">

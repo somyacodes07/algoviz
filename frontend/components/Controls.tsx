@@ -102,7 +102,7 @@ const Controls: React.FC<ControlsProps> = ({
   return (
     <div
       data-no-transition
-      className="h-auto grid grid-cols-[auto_minmax(0,1fr)] grid-rows-[auto_auto] items-center gap-x-2 gap-y-1 py-1.5 px-2 sm:flex sm:py-3 sm:px-6 sm:gap-4 shrink-0 z-20 bg-white dark:bg-[var(--dark-surface)] border-t-[2px] border-slate-900 dark:border-[var(--dark-border)] select-none"
+      className="playback-bar h-auto grid grid-cols-[auto_minmax(0,1fr)] grid-rows-[auto_auto] items-center gap-x-2 gap-y-1 py-1.5 px-2 sm:flex sm:py-3 sm:px-6 sm:gap-4 shrink-0 z-20 bg-white dark:bg-[var(--dark-surface)] border-t-[2px] border-slate-900 dark:border-[var(--dark-border)] select-none"
     >
       {/* Sleek Compact Playback Controls */}
       <div className="flex items-center gap-1 sm:gap-2 shrink-0">
@@ -126,8 +126,9 @@ const Controls: React.FC<ControlsProps> = ({
         </button>
 
         <button
+          disabled={totalSteps === 0}
           onClick={onPlayPause}
-          className="theme-accent-button p-2 sm:p-2 border-[2px] border-slate-900 dark:border-[var(--dark-border)] shadow-[2px_2px_0_#0f172a] dark:shadow-[2px_2px_0_var(--dark-shadow)] transition-all hover:-translate-y-[1px] active:translate-y-[1px] active:shadow-none"
+          className="theme-accent-button disabled:opacity-40 disabled:cursor-default p-2 sm:p-2 border-[2px] border-slate-900 dark:border-[var(--dark-border)] shadow-[2px_2px_0_#0f172a] dark:shadow-[2px_2px_0_var(--dark-shadow)] transition-all hover:-translate-y-[1px] active:translate-y-[1px] active:shadow-none"
           title={isPlaying ? 'Pause (Space)' : 'Play (Space)'}
         >
           {isPlaying ? (

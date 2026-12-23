@@ -60,7 +60,7 @@ const SnapshotsDrawer: React.FC<SnapshotsDrawerProps> = ({
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-            className="fixed top-0 right-0 h-full w-80 z-50 flex flex-col bg-white dark:bg-[var(--dark-surface)] border-l-[3px] border-slate-900 dark:border-[var(--dark-border)] shadow-[-4px_0_0_#0f172a] dark:shadow-[-4px_0_0_var(--dark-shadow)]"
+            className="fixed top-0 right-0 h-full w-80 max-w-full z-50 flex flex-col bg-white dark:bg-[var(--dark-surface)] border-l-[3px] border-slate-900 dark:border-[var(--dark-border)] shadow-[-4px_0_0_#0f172a] dark:shadow-[-4px_0_0_var(--dark-shadow)]"
           >
             {/* Header */}
             <div className="flex items-center justify-between px-4 py-3 border-b-[2px] border-slate-900 dark:border-[var(--dark-border)] bg-slate-50 dark:bg-[var(--dark-surface-2)] shrink-0">
@@ -118,7 +118,7 @@ const SnapshotsDrawer: React.FC<SnapshotsDrawerProps> = ({
                             snap.language === 'javascript'
                               ? 'border-amber-400 bg-amber-50 text-amber-700 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-400'
                               : 'border-blue-400 bg-blue-50 text-blue-700 dark:border-blue-700 dark:bg-blue-900/20 dark:text-blue-400'
-                          }`}>{snap.language === 'javascript' ? 'JS' : 'C++'}</span>
+                          }`}>{snap.language === 'javascript' ? 'JS' : snap.language === 'python' ? 'Python' : snap.language === 'java' ? 'Java' : 'C++'}</span>
                           <span className="text-[9px] text-slate-400 dark:text-slate-600">{formatDate(snap.createdAt)}</span>
                         </div>
                       </div>

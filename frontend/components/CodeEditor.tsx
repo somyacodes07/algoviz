@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import Editor, { useMonaco } from '@monaco-editor/react';
+import Editor, { type Monaco } from '@monaco-editor/react';
 
 interface CodeEditorProps {
   code: string;
@@ -8,8 +8,9 @@ interface CodeEditorProps {
   currentLine?: number;
   readOnly?: boolean;
   isError?: boolean;
+  diagnostic?: string | null;
   theme?: 'light' | 'dark';
-  themeColor?: 'saffron' | 'blue';
+  themeColor?: 'saffron' | 'blue' | 'crimson' | 'emerald';
   breakpoints?: Set<number>;
   onToggleBreakpoint?: (line: number) => void;
 }
@@ -20,18 +21,19 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
   onChange,
   currentLine,
   readOnly = false,
-  isError,
+  isError, diagnostic,
   theme = 'light',
   themeColor = 'saffron',
   breakpoints,
   onToggleBreakpoint,
 }) => {
-  const monaco = useMonaco();
+  const [monaco, setMonaco] = React.useState<Monaco | null>(null);
   const editorRef = useRef<any>(null);
   const decorationsRef = useRef<string[]>([]);
   const breakpointDecorationsRef = useRef<string[]>([]);
 
-  const handleEditorDidMount = (editor: any) => {
+  const handleEditorDidMount = (editor: any, monaco: Monaco) => {
+    setMonaco(monaco);
     editorRef.current = editor;
 
     // Listen for gutter clicks to toggle breakpoints
@@ -52,6 +54,21 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
       });
     }
   };
+
+  useEffect(() => {
+    const editor = editorRef.current;
+    const model = editor?.getModel();
+    if (!model || !monaco) return;
+    if (diagnostic && currentLine) {
+      monaco.editor.setModelMarkers(model, 'algoviz', [{
+        severity: monaco.MarkerSeverity.Error, message: diagnostic,
+        startLineNumber: currentLine, endLineNumber: currentLine,
+        startColumn: 1, endColumn: model.getLineMaxColumn(currentLine),
+      }]);
+      editor.revealLineInCenterIfOutsideViewport(currentLine);
+    }
+    return () => { if (!model.isDisposed()) monaco.editor.setModelMarkers(model, 'algoviz', []); };
+  }, [diagnostic, currentLine, monaco]);
 
   // Line highlight decorations
   useEffect(() => {
@@ -94,7 +111,7 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
         },
       ]);
 
-      editorRef.current.revealLineInCenter(lineToHighlight);
+      editorRef.current.revealLineInCenterIfOutsideViewport(lineToHighlight);
     } catch (e) {
       console.warn('Monaco Editor error:', e);
     }
@@ -159,10 +176,28 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
         'editorGutter.background': '#141c30',
       },
     });
+    monaco.editor.defineTheme('algoviz-dark-crimson', {
+      base: 'vs-dark', inherit: true, rules: [],
+      colors: {
+        'editor.background': '#25191e',
+        'editorGutter.background': '#25191e',
+        'editor.lineHighlightBackground': '#38202b',
+        'editorLineNumber.foreground': '#ab8793',
+      },
+    });
+    monaco.editor.defineTheme('algoviz-dark-emerald', {
+      base: 'vs-dark', inherit: true, rules: [],
+      colors: {
+        'editor.background': '#10251f',
+        'editorGutter.background': '#10251f',
+        'editor.lineHighlightBackground': '#163e33',
+        'editorLineNumber.foreground': '#85b5a6',
+      },
+    });
   };
 
   // Map our language IDs to Monaco's
-  const monacoLanguage = language === 'c++' ? 'cpp' : 'javascript';
+  const monacoLanguage = language === 'c++' ? 'cpp' : language;
   const activeTheme = theme === 'light' ? 'algoviz-light' : `algoviz-dark-${themeColor}`;
 
   return (
@@ -177,6 +212,9 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
         onMount={handleEditorDidMount}
         options={{
           minimap: { enabled: false },
+          lineNumbersMinChars: 2,
+          lineDecorationsWidth: 7,
+          scrollbar: { verticalScrollbarSize: 7, horizontalScrollbarSize: 7 },
           fontSize: 14,
           fontFamily: 'JetBrains Mono',
           lineHeight: 24,

@@ -1,8 +1,14 @@
+import { languages, type Accent } from './frontend/languages';
+import { PYTHON_TEMPLATES } from './frontend/templates/pythonTemplates';
+import ProgramInput from './frontend/components/ProgramInput';
+import { inputLine } from './frontend/utils/programInput';
+import { playLaunchTransition } from './frontend/components/landing/launchTransition';
+import { JAVA_TEMPLATES } from './frontend/templates/javaTemplates';
 import React, { lazy, Suspense, useState, useEffect, useCallback, useRef } from "react";
 import { flushSync } from "react-dom";
 import { motion, AnimatePresence, Variants } from "framer-motion";
 import { Analytics } from "@vercel/analytics/react";
-import ErrorPopup from "./frontend/components/ErrorPopup";
+
 import { useExecutionEngine } from "./frontend/hooks/useExecutionEngine";
 import { useSeoMetadata } from "./frontend/hooks/useSeoMetadata";
 import { useSnapshots } from "./frontend/hooks/useSnapshots";
@@ -110,11 +116,31 @@ function decodeShareLink(): { code: string; lang: string } | null {
 }
 
 function getDefaultCode(language: AppLanguage): string {
+  if (language === "python") return PYTHON_TEMPLATES[0].code;
+  if (language === "java") return JAVA_TEMPLATES[0].code;
   return language === "c++" ? CPP_DEFAULT_CODE : JS_DEFAULT_CODE;
 }
 
 function normalizeLanguage(lang?: string): AppLanguage {
+  if (lang === "python") return "python";
+  if (lang === "java") return "java";
   return lang === "c++" || lang === "cpp" ? "c++" : "javascript";
+}
+
+function readDraft(language: AppLanguage) {
+  try {
+    return localStorage.getItem('algoviz-draft-' + language) ?? getDefaultCode(language);
+  } catch {
+    return getDefaultCode(language);
+  }
+}
+
+function saveDraft(language: AppLanguage, value: string) {
+  try {
+    localStorage.setItem('algoviz-draft-' + language, value);
+  } catch {
+    // Private browsing or a full storage quota must not interrupt editing.
+  }
 }
 
 function getInitialAppState(): {
@@ -131,7 +157,7 @@ function getInitialAppState(): {
   return {
     page: shared ? "editor" : routedState.page,
     language,
-    code: shared?.code || getDefaultCode(language),
+    code: shared?.code ?? readDraft(language),
   };
 }
 
@@ -150,8 +176,11 @@ const App: React.FC = () => {
     return "light";
   });
 
+  const [stdin, setStdin] = useState<string | null>(null);
+  const [inputOpen, setInputOpen] = useState(false);
   const [code, setCode] = useState<string>(initialAppState.code);
-  const [activeTab, setActiveTab] = useState<"variables" | "stack" | "performance" | "diagrams">("diagrams");
+  const readLine = React.useMemo(() => inputLine(code, language), [code, language]);
+  const [activeTab, setActiveTab] = useState<"variables" | "stack" | "performance" | "diagrams" | "calls">("diagrams");
   const [mobileWorkspaceView, setMobileWorkspaceView] = useState<"code" | "workspace">("code");
   const [linkCopied, setLinkCopied] = useState(false);
   const [templateMenuOpen, setTemplateMenuOpen] = useState(false);
@@ -214,6 +243,7 @@ const App: React.FC = () => {
   const [settings, setSettings] = useState<AppSettings>(() => {
     const defaultSettings: AppSettings = {
       themeColor: 'auto',
+      showExplanations: true,
       cppCompiler: 'api',
       arrayViewType: 'cells',
     };
@@ -254,7 +284,6 @@ const App: React.FC = () => {
     setIsPlaying,
     setSpeed,
     togglePlayPause,
-    reset,
     nextStep,
     prevStep,
     jumpToStep,
@@ -262,16 +291,52 @@ const App: React.FC = () => {
     clearError,
   } = controls;
 
+  useEffect(() => {
+    controls.setBreakpointLines([]);
+    setActiveTab('diagrams');
+    setMobileWorkspaceView('code');
+    setConsoleExpanded(false);
+  }, [language]);
+
   // Snapshots & Annotations
   const { snapshots, saveSnapshot, deleteSnapshot } = useSnapshots();
   const { setAnnotation, getAnnotation, hasAnnotation } = useAnnotations(code);
 
-  // Derived Theme Color
-  const themeColor = settings.themeColor === "auto"
-    ? (language === "c++" ? "blue" : "saffron")
-    : settings.themeColor;
-  const [hoverThemeColor, setHoverThemeColor] = useState<"saffron" | "blue" | null>(null);
-  const effectiveThemeColor = hoverThemeColor || themeColor;
+  const runProgram = useCallback(async (supplied = stdin) => {
+    if (isExecuting) return false;
+    setIsPlaying(false);
+    if (readLine && supplied === null) {
+      setInputOpen(true);
+      return false;
+    }
+    const text = readLine ? supplied ?? '' : '';
+    const config = language === 'javascript'
+      ? { inputValues: text ? text.replace(/\r?\n$/, '').split(/\r?\n/) : [] }
+      : { stdin: text, cppCompiler: settings.cppCompiler };
+    setConsoleExpanded(false);
+    const success = await handleRun(code, language, config);
+    if (success && window.matchMedia('(max-width: 767px)').matches) setMobileWorkspaceView('workspace');
+    return success;
+  }, [stdin, isExecuting, setIsPlaying, readLine, language, settings.cppCompiler, handleRun, code]);
+
+  const accent: Accent = settings.themeColor === 'auto' ? languages[language].accent : settings.themeColor;
+  const themeColor = accent === 'saffron' ? 'saffron' : 'blue';
+  const [hoverThemeColor, setHoverThemeColor] = useState<Accent | null>(null);
+  const activeAccent = page === 'home' ? hoverThemeColor ?? accent : accent;
+  const effectiveThemeColor = activeAccent === 'saffron' ? 'saffron' : 'blue';
+  const previousPage = useRef(page);
+  React.useLayoutEffect(() => {
+    setInputOpen(false);
+    if (previousPage.current === 'editor' && page === 'home') {
+      playLaunchTransition(document.body, {
+        name: languages[language].file, lang: language, returning: true,
+        reduced: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+        navigate: () => {},
+      });
+    }
+    previousPage.current = page;
+  }, [page, language]);
+
   const seoConfig = getSeoConfig(window.location.origin, page, language);
 
   useEffect(() => {
@@ -334,8 +399,10 @@ const App: React.FC = () => {
   useEffect(() => {
     const root = window.document.documentElement;
     root.classList.remove("theme-saffron", "theme-blue");
+    root.classList.toggle('theme-java', activeAccent === 'crimson' && page !== 'docs');
+    root.classList.toggle('theme-python', activeAccent === 'emerald' && page !== 'docs');
     root.classList.add(`theme-${effectiveThemeColor}`);
-  }, [effectiveThemeColor]);
+  }, [effectiveThemeColor, activeAccent, page]);
 
   useEffect(() => {
     if (
@@ -376,6 +443,7 @@ const App: React.FC = () => {
       if (message.command === 'setContext') {
         const newLang = normalizeLanguage(message.language);
         clearExecution();
+        setStdin(null);
         setLanguage(newLang);
         setCode(message.code || getDefaultCode(newLang));
         setPage('editor');
@@ -416,11 +484,13 @@ const App: React.FC = () => {
 
       if (nextPage === "editor") {
         clearExecution();
+        controls.setBreakpointLines([]);
+        setStdin(null);
         setLanguage(nextLanguage);
-        if (shared?.code) {
+        if (shared?.code !== undefined) {
           setCode(shared.code);
-        } else if (nextLanguage !== language) {
-          setCode(getDefaultCode(nextLanguage));
+        } else {
+          setCode(readDraft(nextLanguage));
         }
       }
     };
@@ -440,10 +510,12 @@ const App: React.FC = () => {
         return;
       }
 
-      if (page !== "editor") return;
+      if (inputOpen || page !== "editor" || templateMenuOpen || snapshotsOpen || isSettingsOpen ||
+          target.closest('select, summary, [role="menu"]') || (e.code === 'Space' && target.closest('button'))) return;
 
       switch (e.code) {
         case "Space":
+          if (!timeline.length) return;
           e.preventDefault();
           togglePlayPause();
           break;
@@ -458,20 +530,20 @@ const App: React.FC = () => {
         case "Enter":
           if (e.metaKey || e.ctrlKey) {
             e.preventDefault();
-            handleRun(code, language, { cppCompiler: settings.cppCompiler });
+            runProgram();
           }
           break;
         case "KeyR":
           if (e.metaKey || e.ctrlKey) return;
           e.preventDefault();
-          reset(code, language, { cppCompiler: settings.cppCompiler });
+          runProgram();
           break;
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [page, togglePlayPause, nextStep, prevStep, reset, code, language, settings.cppCompiler]);
+  }, [page, togglePlayPause, nextStep, prevStep, runProgram, inputOpen, templateMenuOpen, snapshotsOpen, isSettingsOpen, timeline.length]);
 
   useEffect(() => {
     if (!templateMenuOpen) return;
@@ -484,6 +556,8 @@ const App: React.FC = () => {
     if (newCode !== undefined && newCode !== code) {
       clearExecution();
       setCode(newCode);
+      saveDraft(language, newCode);
+      if (window.location.hash.startsWith('#share=')) syncUrl('editor', language, { replace: true });
       setIsPlaying(false);
     }
   };
@@ -505,8 +579,10 @@ const App: React.FC = () => {
 
     clearExecution();
     setIsPlaying(false);
+    setStdin(null);
     setLanguage(nextLanguage);
-    setCode(startingCode ?? getDefaultCode(nextLanguage));
+    setCode(startingCode ?? readDraft(nextLanguage));
+    setMobileWorkspaceView('code');
     setPage("editor");
     setTemplateMenuOpen(false);
     syncUrl("editor", nextLanguage);
@@ -514,13 +590,21 @@ const App: React.FC = () => {
 
   const handleTemplateSelect = (template: CodeTemplate) => {
     clearExecution();
+    setStdin(null);
     setCode(template.code);
+    saveDraft(language, template.code);
+    syncUrl('editor', language, { replace: true });
+    controls.setBreakpointLines([]);
     setIsPlaying(false);
     setTemplateMenuOpen(false);
   };
 
   const handleOpenTemplates = useCallback(async () => {
-    if (language === 'c++') {
+    if (language === 'python') {
+      setTemplates(PYTHON_TEMPLATES);
+    } else if (language === 'java') {
+      setTemplates(JAVA_TEMPLATES);
+    } else if (language === 'c++') {
       const { CPP_TEMPLATES } = await import('./frontend/templates/cppTemplates');
       setTemplates(CPP_TEMPLATES);
     } else {
@@ -654,8 +738,7 @@ const App: React.FC = () => {
 
   // ── Hover Language Color Change ──────────────────
   const handleHoverLanguage = useCallback((lang: string | null) => {
-    const newColor = lang === 'javascript' ? 'saffron' : lang === 'c++' ? 'blue' : null;
-    setHoverThemeColor(newColor);
+    setHoverThemeColor(lang ? languages[normalizeLanguage(lang)].accent : null);
   }, []);
   const currentStep = timeline[currentStepIndex] || {
     line: 0,
@@ -664,10 +747,15 @@ const App: React.FC = () => {
     consoleOutput: [],
   };
 
+  const shownOutput = useRef<typeof timeline | null>(null);
+  useEffect(() => {
+    if (shownOutput.current !== timeline && currentStep.consoleOutput?.some(log => !log.message.startsWith('[input] → '))) {
+      shownOutput.current = timeline;
+      setConsoleExpanded(true);
+    }
+  }, [timeline, currentStep.consoleOutput]);
   const prevStepVariables = timeline[currentStepIndex - 1] || { variables: {} };
   const progress = timeline.length > 1 ? (currentStepIndex / (timeline.length - 1)) * 100 : 0;
-  const langLabel = language === "javascript" ? "JavaScript (ES6)" : "C++ (Beta)";
-
   const routeVariants: Variants = {
     initial: { opacity: 0, y: 24, scale: 0.985, filter: "blur(10px)" },
     animate: { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", transition: { duration: 0.52, ease: [0.22, 1, 0.36, 1] }, transitionEnd: { filter: "none" } },
@@ -694,6 +782,7 @@ const App: React.FC = () => {
                 docsHref={ROUTES.docs}
                 javascriptHref={ROUTES.visualizerJavascript}
                 cppHref={ROUTES.visualizerCpp}
+                javaHref={ROUTES.visualizerJava}
                 toggleTheme={toggleTheme}
                 theme={theme}
                 onHoverLanguage={handleHoverLanguage}
@@ -710,6 +799,7 @@ const App: React.FC = () => {
                 homeHref={ROUTES.home}
                 javascriptHref={ROUTES.visualizerJavascript}
                 cppHref={ROUTES.visualizerCpp}
+                javaHref={ROUTES.visualizerJava}
               />
             </Suspense>
           </motion.div>
@@ -720,7 +810,7 @@ const App: React.FC = () => {
                 <WorkspaceHeader
                   language={language}
                   theme={theme}
-                  langLabel={langLabel}
+                  onLanguageChange={handleLanguageSelect}
                   onGoHome={handleGoHome}
                   onOpenDocs={handleOpenDocs}
                   toggleTheme={toggleTheme}
@@ -750,6 +840,14 @@ const App: React.FC = () => {
               <div style={{ '--editor-split': `${splitRatio}%` } as React.CSSProperties} className={`workspace-editor-pane min-w-0 w-full min-h-0 flex-col md:h-full md:min-h-0 md:shrink ${mobileWorkspaceView === 'code' ? 'flex' : 'hidden'} md:flex`}>
                 <Suspense fallback={<LoadingSkeleton variant="editor" />}>
                   <WorkspaceEditor
+                    key={language}
+                    onClearError={clearError}
+                    cppCompiler={settings.cppCompiler}
+                    errorLine={timeline.at(-1)?.isError ? timeline.at(-1)?.line : undefined}
+                    accent={accent}
+                    hasInput={stdin !== null}
+                    needsInput={!!readLine}
+                    onInput={() => { setIsPlaying(false); setInputOpen(true); }}
                     language={language}
                     theme={theme}
                     themeColor={themeColor}
@@ -761,12 +859,7 @@ const App: React.FC = () => {
                     breakpoints={breakpoints}
                     linkCopied={linkCopied}
                     onCodeChange={handleCodeChange}
-                    onRun={async () => {
-                      setIsPlaying(false);
-                      const success = await handleRun(code, language, { cppCompiler: settings.cppCompiler });
-                      if (success && window.matchMedia('(max-width: 767px)').matches) setMobileWorkspaceView('workspace');
-                      return success;
-                    }}
+                    onRun={() => runProgram()}
                     onShare={handleCopyLink}
                     onOpenTemplates={handleOpenTemplates}
                     onToggleBreakpoint={toggleBreakpoint}
@@ -800,6 +893,7 @@ const App: React.FC = () => {
               <div className={`flex-1 flex-col min-w-0 min-h-0 w-full md:h-full md:shrink ${mobileWorkspaceView === 'workspace' ? 'flex' : 'hidden'} md:flex`}>
                 <Suspense fallback={<LoadingSkeleton variant="workspace" />}>
                   <WorkspaceVisualizer
+                    key={language}
                     code={code}
                     activeTab={activeTab}
                     setActiveTab={setActiveTab}
@@ -818,7 +912,7 @@ const App: React.FC = () => {
                       onPlayPause: togglePlayPause,
                       onNext: nextStep,
                       onPrev: prevStep,
-                      onReset: () => reset(code, language, { cppCompiler: settings.cppCompiler }),
+                      onReset: () => runProgram(),
                       canNext: currentStepIndex < timeline.length - 1,
                       canPrev: currentStepIndex > 0,
                       speed,
@@ -842,7 +936,7 @@ const App: React.FC = () => {
               onPlayPause={togglePlayPause}
               onNext={nextStep}
               onPrev={prevStep}
-              onReset={() => reset(code, language, { cppCompiler: settings.cppCompiler })}
+              onReset={() => runProgram()}
               canNext={currentStepIndex < timeline.length - 1}
               canPrev={currentStepIndex > 0}
               speed={speed}
@@ -867,11 +961,13 @@ const App: React.FC = () => {
               language={language}
             /></Suspense>
 
-            <ErrorPopup
-              error={executionError}
-              onClose={clearError}
-            />
-
+            {inputOpen && <ProgramInput language={language} line={readLine} value={stdin ?? ''}
+              localCpp={language === 'c++' && settings.cppCompiler === 'wasm'}
+              close={() => setInputOpen(false)} run={text => {
+                setStdin(text);
+                setInputOpen(false);
+                void runProgram(text);
+              }} />}
             <Suspense fallback={null}><SettingsModal
               isOpen={isSettingsOpen}
               onClose={() => setIsSettingsOpen(false)}
@@ -891,7 +987,12 @@ const App: React.FC = () => {
               onSave={saveSnapshot}
               onLoad={(snap) => {
                 clearExecution();
+                setStdin(null);
+                syncUrl("editor", snap.language as AppLanguage);
                 setCode(snap.code);
+                saveDraft(normalizeLanguage(snap.language), snap.code);
+                controls.setBreakpointLines([]);
+                setMobileWorkspaceView('code');
                 setLanguage(snap.language as AppLanguage);
                 setSnapshotsOpen(false);
                 setIsPlaying(false);

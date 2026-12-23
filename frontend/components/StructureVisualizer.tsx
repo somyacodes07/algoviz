@@ -361,6 +361,8 @@ const StructureVisualizer: React.FC<StructureVisualizerProps> = ({
         }
         return (
           <ArrayGridVisualizer
+            stepIndex={currentStepIndex}
+            playSpeed={playerControlsProps?.isPlaying ? playerControlsProps.speed : undefined}
             variables={displayVars}
             prevVariables={prevVariables}
             themeColor={themeColor}
@@ -383,14 +385,15 @@ const StructureVisualizer: React.FC<StructureVisualizerProps> = ({
       {scalars.map((entry) => (
         <span
           key={entry.name}
-          className={`inline-flex items-baseline gap-1 border-[2px] px-1.5 py-0.5 font-mono text-[11px] ${
+          title={entry.name + " = " + entry.text}
+          className={`inline-flex max-w-full items-baseline gap-1 border-[2px] px-1.5 py-0.5 font-mono text-[11px] ${
             entry.changed
               ? 'border-slate-900 bg-yellow-300 text-slate-900 dark:border-yellow-500'
               : 'border-slate-300 bg-white text-slate-700 dark:border-[var(--dark-border)] dark:bg-[var(--dark-surface-2)] dark:text-slate-300'
           }`}
         >
-          <span className="font-bold">{entry.name}</span>
-          <span>{entry.text}</span>
+          <span className="truncate font-bold">{entry.name}</span>
+          <span className="truncate">{entry.text}</span>
         </span>
       ))}
     </div>
@@ -431,8 +434,8 @@ const StructureVisualizer: React.FC<StructureVisualizerProps> = ({
               >
                 {label}
               </span>
-              <span className="font-mono text-xs font-bold text-slate-700 dark:text-slate-300">{item.name}</span>
-              {item.stale && <span className="text-[11px] font-semibold text-slate-500">Out of scope, last known value</span>}
+              <span title={item.name} className="truncate font-mono text-xs font-bold text-slate-700 dark:text-slate-300">{item.name}</span>
+              {item.stale && <span className="truncate text-[11px] font-semibold text-slate-500">Out of scope</span>}
             </div>
             {renderPanel(item)}
           </div>

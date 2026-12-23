@@ -36,7 +36,7 @@ export function getThemeConfig(themeColor: ThemeColor): ThemeConfig {
     badgeClass: `inline-flex items-center gap-1 border-[2px] px-2 py-1 text-[10px] font-black uppercase tracking-[0.2em] ${
       isSaffron
         ? 'bg-saffron-100 text-saffron-800 border-saffron-400 dark:bg-[#42220c] dark:text-orange-200 dark:border-orange-700'
-        : 'bg-blue-100 text-blue-800 border-blue-400 dark:bg-[#102c51] dark:text-blue-100 dark:border-blue-700'
+        : 'bg-blue-100 text-blue-800 border-blue-400 dark:bg-[var(--workspace-badge,#102c51)] dark:text-blue-100 dark:border-blue-700'
     }`,
   };
 }

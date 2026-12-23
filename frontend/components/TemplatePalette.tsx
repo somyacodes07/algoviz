@@ -138,7 +138,7 @@ const TemplatePalette: React.FC<TemplatePaletteProps> = ({
   }, [isOpen]);
 
   const activeTemplate = filteredTemplates[selectedIndex];
-  const isSaffron = language !== 'c++';
+  const isSaffron = language === 'javascript';
 
   return (
     <AnimatePresence>
@@ -161,7 +161,7 @@ const TemplatePalette: React.FC<TemplatePaletteProps> = ({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: -10 }}
               transition={{ duration: 0.15, ease: 'easeOut' }}
-              className="w-full max-w-4xl h-[75vh] min-h-[600px] max-h-[850px] bg-white dark:bg-[var(--dark-surface)] border-[2px] border-slate-900 dark:border-[var(--dark-border)] shadow-[8px_8px_0_#0f172a] dark:shadow-[8px_8px_0_var(--dark-shadow)] rounded-none overflow-hidden flex flex-col md:flex-row pointer-events-auto"
+              className="w-full max-w-4xl h-[min(850px,85dvh)] min-h-0 bg-white dark:bg-[var(--dark-surface)] border-[2px] border-slate-900 dark:border-[var(--dark-border)] shadow-[8px_8px_0_#0f172a] dark:shadow-[8px_8px_0_var(--dark-shadow)] rounded-none overflow-hidden flex flex-col md:flex-row pointer-events-auto"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Left Side: Search & List (Fixed Width) */}
@@ -175,10 +175,10 @@ const TemplatePalette: React.FC<TemplatePaletteProps> = ({
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder={`Search ${language === 'c++' ? 'C++' : 'JavaScript'} templates...`}
-                      className="flex-1 bg-transparent border-none outline-none text-slate-800 dark:text-slate-200 font-medium placeholder-slate-400 dark:placeholder-slate-600"
+                      placeholder={`Search ${language === 'python' ? 'Python' : language === 'java' ? 'Java' : language === 'c++' ? 'C++' : 'JavaScript'} templates...`}
+                      className="min-w-0 flex-1 bg-transparent border-none outline-none text-slate-800 dark:text-slate-200 font-medium placeholder-slate-400 dark:placeholder-slate-600"
                     />
-                    <div className="flex items-center gap-1.5 opacity-50">
+                    <div className="hidden md:flex items-center whitespace-nowrap gap-1.5 opacity-50">
                       <span className="text-[10px] font-bold border border-slate-300 dark:border-[var(--dark-border-dim)] px-1.5 py-0.5 rounded text-slate-500">
                         ESC
                       </span>

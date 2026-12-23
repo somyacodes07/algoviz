@@ -1,15 +1,23 @@
+import type { Accent } from '../../languages';
 import React, { useState } from 'react';
 import { Code, BookOpen, Check, Link2, Play, Loader2, StickyNote, X, Pencil } from 'lucide-react';
 import CodeEditor from '../CodeEditor';
-import { ThemeColor, getThemeConfig } from '../../theme/theme';
+import { ThemeColor } from '../../theme/theme';
 import { motion, AnimatePresence } from 'framer-motion';
 
 interface WorkspaceEditorProps {
   language: string;
+  accent: Accent;
+  hasInput: boolean;
+  needsInput: boolean;
+  onInput: () => void;
   theme: 'dark' | 'light';
   themeColor: ThemeColor;
   code: string;
   executionError?: string | null;
+  errorLine?: number;
+  cppCompiler: 'api' | 'wasm';
+  onClearError: () => void;
   isPlaying: boolean;
   isExecuting?: boolean;
   currentStepLine: number;
@@ -28,11 +36,11 @@ interface WorkspaceEditorProps {
 }
 
 const WorkspaceEditor: React.FC<WorkspaceEditorProps> = ({
-  language,
+  language, accent, hasInput, needsInput, onInput,
   theme,
   themeColor,
   code,
-  executionError,
+  executionError, errorLine, cppCompiler, onClearError,
   isPlaying,
   isExecuting,
   currentStepLine,
@@ -48,8 +56,10 @@ const WorkspaceEditor: React.FC<WorkspaceEditorProps> = ({
   currentStepIndex = 0,
   onSaveAnnotation,
 }) => {
-  const themeConfig = getThemeConfig(themeColor);
-  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+  const diagnostic = executionError?.match(/(?:line\s+|(?:<source>|[\w.-]+\.(?:cpp|java|cc))[:(]|\()(\d+)(?=[:)\s])/i);
+  const line = Number(diagnostic?.[1] ?? errorLine);
+  const validLine = executionError && line > 0 && line <= code.split('\n').length ? line : undefined;
+  const remote = language === 'java' || language === 'c++';
   const [editingNote, setEditingNote] = useState(false);
   const [noteText, setNoteText] = useState('');
 
@@ -77,12 +87,12 @@ const WorkspaceEditor: React.FC<WorkspaceEditorProps> = ({
 
   return (
     <div
-      className="flex flex-col h-full w-full min-h-0 bg-white dark:bg-[var(--dark-surface-2)] border-[2px] border-slate-900 dark:border-[var(--dark-border)] shadow-[4px_4px_0_#0f172a] dark:shadow-[3px_3px_0_var(--dark-shadow)] transition-all duration-200 ease-out overflow-hidden"
+      className="source-pane flex flex-col h-full w-full min-h-0 bg-white dark:bg-[var(--dark-surface-2)] border-[2px] border-slate-900 dark:border-[var(--dark-border)] shadow-[4px_4px_0_#0f172a] dark:shadow-[3px_3px_0_var(--dark-shadow)] transition-all duration-200 ease-out overflow-hidden"
     >
       {/* Toolbar */}
-      <div className="flex flex-wrap justify-between items-center px-3 sm:px-4 py-2 sm:py-3 gap-2 border-b-[2px] border-slate-900 dark:border-[var(--dark-border)] bg-slate-50 dark:bg-[var(--dark-surface)]">
+      <div className="source-toolbar flex justify-between items-center px-3 sm:px-4 py-2 sm:py-3 gap-2 border-b-[2px] border-slate-900 dark:border-[var(--dark-border)] bg-slate-50 dark:bg-[var(--dark-surface)]">
         <div className="flex items-center gap-3">
-          <span className="text-slate-800 dark:text-slate-200 text-sm font-bold uppercase tracking-wider flex items-center gap-1.5">
+          <span className="source-label text-slate-800 dark:text-slate-200 text-sm font-bold uppercase tracking-wider flex items-center gap-1.5">
             <Code size={16} className={iconTextClass} />
             Source Code
           </span>
@@ -115,21 +125,11 @@ const WorkspaceEditor: React.FC<WorkspaceEditorProps> = ({
             title="Copy shareable link"
           >
             {linkCopied ? <Check size={14} /> : <Link2 size={14} />}
-            {linkCopied ? 'Copied' : 'Share'}
+            <span className="share-label">{linkCopied ? 'Copied' : 'Share'}</span>
           </button>
 
           <button
-            onClick={async () => {
-              if (isExecuting) return;
-              setToast(null);
-              const success = await onRun();
-              if (success) {
-                setToast({ message: 'Execution completed!', type: 'success' });
-              } else {
-                setToast({ message: 'Execution failed.', type: 'error' });
-              }
-              setTimeout(() => setToast(null), 3500);
-            }}
+            onClick={() => void onRun()}
             disabled={isExecuting}
             title="Run Code (Cmd/Ctrl + Enter)"
             className={`theme-accent-button flex items-center justify-center gap-2 border-[2px] border-slate-900 dark:border-[var(--dark-border)] px-6 py-1.5 text-[11px] font-black uppercase tracking-[0.16em] shadow-[2px_2px_0_rgba(15,23,42,1)] dark:shadow-[2px_2px_0_var(--dark-shadow)] transition-all hover:-translate-y-[1px] active:translate-y-[2px] active:shadow-none min-w-[90px] ${isExecuting ? 'animate-pulse cursor-wait' : ''}`}
@@ -140,6 +140,24 @@ const WorkspaceEditor: React.FC<WorkspaceEditorProps> = ({
         </div>
       </div>
 
+      {(needsInput || remote) && <div className="source-input flex items-center gap-2 shrink-0 border-b-2 border-slate-900 dark:border-[var(--dark-border)] px-3 py-1 text-xs">
+        {needsInput && <button type="button" onClick={onInput} disabled={isExecuting}
+          className="font-bold whitespace-nowrap underline underline-offset-2 py-1">{hasInput ? 'Edit input' : 'Input'}</button>}
+        {remote && <span className="ml-auto truncate text-[11px]">
+          {language === 'c++' && cppCompiler === 'wasm' ? 'Godbolt fallback' : needsInput ? 'Code + input → Godbolt' : 'Code → Godbolt'}
+        </span>}
+      </div>}
+
+      {executionError && (
+        <div role="alert" className="run-error flex items-start gap-2 border-b border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900 dark:bg-red-950 dark:text-red-100">
+          <div className="min-w-0 flex-1 overflow-auto">
+            {!executionError.startsWith('Line ') && <strong>{validLine ? 'Line ' + validLine : 'Run failed'}</strong>}
+            <pre className="mt-1 whitespace-pre font-mono">{executionError}</pre>
+          </div>
+          <button type="button" title="Dismiss error" onClick={onClearError}><X size={16}/></button>
+        </div>
+      )}
+
       {/* Code Editor — takes all remaining space */}
       <div className="flex-1 relative overflow-hidden bg-white dark:bg-transparent min-h-0">
         <CodeEditor
@@ -148,28 +166,14 @@ const WorkspaceEditor: React.FC<WorkspaceEditorProps> = ({
           theme={theme}
           readOnly={isPlaying}
           onChange={onCodeChange}
-          currentLine={currentStepLine}
+          currentLine={validLine ?? currentStepLine}
+          diagnostic={validLine ? executionError : null}
           isError={!!executionError}
-          themeColor={themeColor}
+          themeColor={accent}
           breakpoints={breakpoints}
           onToggleBreakpoint={onToggleBreakpoint}
         />
 
-        {/* Toast Notification */}
-        {toast && (
-          <div className="absolute bottom-4 right-4 z-50 animate-in fade-in slide-in-from-bottom-2 duration-300">
-            <div
-              className={`flex items-center gap-2 px-4 py-2.5 border-[2px] shadow-[3px_3px_0_rgba(15,23,42,1)] dark:shadow-[3px_3px_0_#000] font-bold text-sm tracking-wide ${
-                toast.type === 'success'
-                  ? 'bg-green-100 border-green-700 text-green-900 dark:bg-emerald-950 dark:border-emerald-600 dark:text-emerald-100'
-                  : 'bg-red-100 border-red-700 text-red-900 dark:bg-rose-950 dark:border-rose-600 dark:text-rose-100'
-              }`}
-            >
-              {toast.type === 'success' ? <Check size={16} /> : <span className="w-4 h-4 flex items-center justify-center rounded-full bg-red-500 text-white text-[10px] font-black">!</span>}
-              {toast.message}
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Annotation Panel — appears as a bottom dock when active */}
