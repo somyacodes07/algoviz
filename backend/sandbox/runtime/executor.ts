@@ -16,16 +16,6 @@ export interface ExecuteResult {
 const executionCache = new Map<string, ExecuteResult>();
 const MAX_CACHE_SIZE = 15;
 
-/**
- * Execute user code in an isolated environment.
- *
- * For C++:
- *   1. Primary: Local Wasm Clang engine (in-browser compilation + execution)
- *   2. Fallback: Wandbox API (real GCC compilation) if Wasm engine is unavailable
- *
- * For JS/Python:
- *   - Always uses the local Web Worker with AST instrumentation.
- */
 export const executeCode = async (
   userCode: string,
   language: string = 'javascript',
@@ -44,11 +34,13 @@ export const executeCode = async (
 
   let result: ExecuteResult;
 
-  // ── C++ Execution ──
-  if (language === 'cpp' || language === 'c++') {
+  if (language === 'java') {
+    const { executeJava } = await import('./javaExecutor');
+    result = await executeJava(userCode, config);
+  } else if (language === 'cpp' || language === 'c++') {
     result = await executeCpp(userCode, config, timeoutMs);
   } else {
-    // ── Browser Web Worker (JS / Python) ──
+    // ── Browser Web Worker (JavaScript) ──
     result = await executeInWorker(userCode, language, config, timeoutMs);
   }
 
@@ -65,7 +57,7 @@ export const executeCode = async (
 /**
  * C++ execution strategy:
  *  1. Try local Wasm Clang engine (zero-latency, offline-capable)
- *  2. On engine failure → fall back to Wandbox API (real GCC, full STL)
+ *  2. On engine failure → fall back to Godbolt API (real GCC, full STL)
  *  3. On compiler error → show the error to the user (don't fallback)
  */
 function logDevToolsEngineBanner(isWasm: boolean, fallbackReason?: string) {
@@ -194,7 +186,7 @@ async function executeCpp(
 }
 
 /**
- * Fallback: Execute C++ via the Wandbox API (real GCC).
+ * Fallback: Execute C++ via the Godbolt API (real GCC).
  * Used when the local Wasm Clang engine is unavailable.
  */
 async function executeWithWandbox(
@@ -217,7 +209,7 @@ async function executeWithWandbox(
             consoleOutput: [
               {
                 type: 'error',
-                message: `Both local engine and Wandbox API are unavailable.\n\nLocal: Wasm Clang engine not loaded.\nRemote: ${result.networkError}\n\nPlease check your internet connection or reload the page.`,
+                message: `Both local engine and Godbolt API are unavailable.\n\nLocal: Wasm Clang engine not loaded.\nRemote: ${result.networkError}\n\nPlease check your internet connection or reload the page.`,
               },
             ],
             isError: true,
@@ -264,7 +256,7 @@ async function executeWithWandbox(
           consoleOutput: [
             {
               type: 'error',
-              message: `C++ execution failed: ${e.message}\n\nBoth the local Wasm engine and the Wandbox API are unavailable.`,
+              message: `C++ execution failed: ${e.message}\n\nBoth the local Wasm engine and the Godbolt API are unavailable.`,
             },
           ],
           isError: true,
@@ -280,7 +272,7 @@ async function executeWithWandbox(
 /**
  * Execute code inside a sandboxed Web Worker.
  * Used for JS/Python execution only.
- * C++ no longer uses this path — it uses Wasm Clang or Wandbox instead.
+ * C++ no longer uses this path — it uses Wasm Clang or Godbolt instead.
  */
 function executeInWorker(
   userCode: string,

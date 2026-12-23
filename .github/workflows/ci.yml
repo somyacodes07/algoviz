@@ -1,4 +1,4 @@
-# Builds the website and the VS Code extension, and checks the C++ tracer, on every push and pull request.
+# Builds the website and the VS Code extension, and checks the Java and C++ tracers, on every push and pull request.
 name: CI
 
 on:
@@ -32,6 +32,14 @@ jobs:
 
       - name: Build website
         run: npm run build
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Check Java templates and traces
+        run: npx --yes tsx scripts/check-java-tracer.mts
 
       - name: Check C++ tracer on every template
         run: npx --yes tsx scripts/check-cpp-tracer.mts

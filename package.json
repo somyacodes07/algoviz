@@ -11,6 +11,8 @@
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"frontend/**/*.{ts,tsx,css}\" \"backend/**/*.{ts,tsx}\""
   },
   "dependencies": {
+    "@lezer/common": "^1.5.7",
+    "@lezer/java": "^1.2.4",
     "@monaco-editor/react": "^4.7.0",
     "@vercel/analytics": "^2.0.1",
     "acorn": "^8.15.0",
