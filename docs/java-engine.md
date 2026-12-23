@@ -1,6 +1,6 @@
 # Java 21 on the web
 
-Choose **Main.java** on the home page or open the [Java visualizer](/visualizer/java/). Press **Run**, then use the arrow keys or the timeline to inspect changes. Click a line number to set a playback breakpoint. **Templates** includes 12 examples, from bubble sort to breadth-first search.
+Choose **Main.java** on the home page or open the [Java visualizer](/visualizer/java/). Press **Run**, then use the arrow keys or the timeline to inspect changes. Click a line number to set a playback breakpoint. **Templates** includes 20 examples, from bubble sort to breadth-first search.
 
 ## Running your own code
 
@@ -21,7 +21,7 @@ public class RunningSum {
 }
 ```
 
-Expand **Standard input**, enter `4 7 2`, and run. Step to the end to see 4, 11 and 13 in the console. Supply all input before running. The console replays output and cannot accept live responses. Snapshots and share links include source and language only.
+Press **Run**, enter `4 7 2`, and run. Step to the end to see 4, 11 and 13 in the console. Supply all input before running. The console replays output and cannot accept live responses. Snapshots and share links include source and language only.
 
 **Privacy.** Java requires an internet connection. Running sends instrumented source and standard input to [Compiler Explorer (Godbolt)](https://godbolt.org/) for compilation and execution. Keep private code, credentials and personal data out of both fields. Opening a link does not run it.
 

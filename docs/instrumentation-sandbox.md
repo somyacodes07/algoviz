@@ -2,7 +2,7 @@
 
 The instrumentation sandbox is the layer that transforms ordinary code into code that continuously reports its runtime state. Without it, the UI would have no timeline to replay.
 
-## Two Instrumentation Paths
+## Four Instrumentation Paths
 
 AlgoViz uses different instrumentation strategies depending on the language and engine:
 
@@ -17,17 +17,25 @@ JavaScript source
   → Visual playback in React
 ```
 
-### Path 2: C++ (local Wasm or remote Wandbox)
+### Path 2: C++ (local Wasm or remote Godbolt)
 
 ```
 C++ source
   → Tree-sitter AST walk
   → __trace() injection (source-to-source)
-  → selected compiler runs locally or receives source through the Wandbox API
+  → selected compiler runs locally or receives source through the Godbolt API
   → Parse __TRACE__ JSON blocks from stdout
   → Timeline snapshots
   → Visual playback in React
 ```
+
+### Path 3: Java (web)
+
+Lezer identifies methods and statements. Injected Java probes serialize bounded snapshots. Godbolt compiles and executes the file with supplied standard input. The browser parses the line, call stack and variable data from each record.
+
+### Path 4: Python (web)
+
+Pyodide runs the script in a worker. Python’s `sys.settrace` records calls and line events from `main.py`. The worker captures output and bounded snapshots, then exits. See the [Python guide](./python-engine.md) for limits.
 
 ## JavaScript Instrumentation
 
@@ -97,7 +105,7 @@ The frontend reconstructs full console history during playback to minimize worke
 AlgoViz defaults to a capped step count (2000 steps) so broken logic does not lock the tab:
 
 - **Web Worker path**: The tracer's `step()` function throws after exceeding the limit
-- **Wasm Clang & Wandbox path**: The execution timeout is handled by the local Wasm timeout or the fetch timeout
+- **Wasm Clang & Godbolt path**: The execution timeout is handled by the local Wasm timeout or the fetch timeout
 
 In both cases, partial timeline data is preserved so students get diagnostic context.
 
@@ -114,7 +122,7 @@ The sandbox separates several failure modes:
 | `worker` | Web Worker crashed |
 
 For C++, errors are further categorized:
-- **Engine initialization errors** → Trigger fallback from Wasm Clang to Wandbox API when Wasm was selected
+- **Engine initialization errors** → Trigger fallback from Wasm Clang to Godbolt API when Wasm was selected
 - **Compiler errors** → Shown directly to the user in the Console Panel
 
 ## Why This Layer Matters for Learning

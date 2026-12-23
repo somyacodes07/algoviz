@@ -2,12 +2,16 @@
   "id": "algoviz-app",
   "name": "AlgoViz - Interactive Algorithm Visualizer",
   "short_name": "AlgoViz",
-  "description": "Interactive JavaScript and C++ code visualizer for algorithms, binary trees, linked lists, recursion, variables, and call stack tracing.",
+  "description": "Interactive JavaScript, Java, C++ and Python code visualizer for algorithms, binary trees, linked lists, recursion, variables, and call stack tracing.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "categories": ["education", "developer", "utilities"],
+  "categories": [
+    "education",
+    "developer",
+    "utilities"
+  ],
   "background_color": "#faf9f6",
   "theme_color": "#f97316",
   "icons": [
@@ -32,6 +36,18 @@
       "url": "/visualizer/javascript/"
     },
     {
+      "name": "Java Visualizer",
+      "short_name": "Java",
+      "description": "Open the Java 21 visualizer",
+      "url": "/visualizer/java/"
+    },
+    {
+      "name": "Python Visualizer",
+      "short_name": "Python",
+      "description": "Run Python in your browser",
+      "url": "/visualizer/python/"
+    },
+    {
       "name": "C++ Visualizer",
       "short_name": "C++ Visualizer",
       "description": "Launch the C++ WebAssembly compiler and code visualizer",
@@ -45,4 +61,3 @@
     }
   ]
 }
-

@@ -18,7 +18,7 @@ The fuzzy matching makes the palette useful even when you think in concepts rath
 
 ## Built-in Algorithm Implementations
 
-The library includes 50+ templates designed for visual clarity, available in both **JavaScript** and **C++**:
+The library includes over 100 examples across **JavaScript**, **Java**, **C++** and **Python**:
 
 ### Arrays & Strings
 - Find Maximum
@@ -62,12 +62,20 @@ The library includes 50+ templates designed for visual clarity, available in bot
 - Sieve of Eratosthenes (Prime Numbers)
 - Euclidean Algorithm (GCD)
 
+## Python templates
+
+Open **main.py** for 28 examples. Try **Two Sum** to see a dictionary fill up, **Dijkstra Shortest Paths** to inspect the heap, or **Subsets** for backtracking.
+
+## Java templates
+
+Open **Main.java** and press **Cmd/Ctrl + K**. Try **Read and Sort** with space-separated integers in Standard input, **Fibonacci** for stack frames, or **Reverse Linked List** for node references. Loading a template clears previous input.
+
 ## C++ Template Design
 
 C++ templates work with either configured compiler strategy:
 
-- **Wasm Clang mode**: Compiles and executes inside the browser. Offline use requires the compiler bundle to be available; initialization errors can fall back to Wandbox.
-- **Wandbox mode**: Sends instrumented source to the remote GCC service and requires network access.
+- **Wasm Clang mode**: Compiles and executes inside the browser. Offline use requires the compiler bundle to be available; initialization errors can fall back to Godbolt.
+- **Godbolt mode**: Sends instrumented source to the remote GCC service and requires network access.
 
 ## Complexity Visibility
 

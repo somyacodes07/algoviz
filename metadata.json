@@ -1,5 +1,5 @@
 {
   "name": "AlgoViz",
-  "description": "A browser-based JavaScript and C++ code visualizer for learning algorithms. Step through execution and inspect variables, call stacks, console output, and supported data structures.",
+  "description": "A browser-based JavaScript, Java, C++ and Python code visualizer for learning algorithms. Step through execution and inspect variables, call stacks, console output, and supported data structures.",
   "requestFramePermissions": []
 }

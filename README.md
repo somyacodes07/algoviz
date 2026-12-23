@@ -4,7 +4,7 @@
 
 # AlgoViz
 
-### Paste your JavaScript or C++. Watch it run, one line at a time.
+### Paste your JavaScript, Java, C++ or Python. Watch it run, one line at a time.
 
 Step through your own code in the browser and see every array, tree, graph, heap, stack and DP table change as it executes. No account, no install.
 
@@ -31,7 +31,7 @@ Step through your own code in the browser and see every array, tree, graph, heap
 - **It runs your code, not canned animations.** Paste any algorithm and AlgoViz traces it, line by line, in a sandbox in your browser.
 - **It figures out what to draw.** Arrays, strings, grids, linked lists, trees, tries, graphs, heaps, stacks, queues, hash maps and tables of structs are detected from the shape of your data.
 - **It shows what each line touches.** The cells a line reads and writes are marked, so `dp[i][j] = max(dp[i-1][j], dp[i][j-1])` finally makes sense.
-- **JavaScript and C++.** C++ STL containers, `priority_queue`, pairs and your own structs all show up with real field names.
+- **JavaScript, Java, C++ and Python.** C++ STL containers, `priority_queue`, pairs and your own structs all show up with real field names.
 
 ## See it in action
 
@@ -88,14 +88,16 @@ Step through your own code in the browser and see every array, tree, graph, heap
 | **Read / write marks** | The cells the current line reads (dashed) and writes (filled) are highlighted. |
 | **Call stack** | Each frame with its own variables, so recursion is readable. |
 | **Complexity** | Big-O estimates with a heatmap of the hottest lines. Estimates are guidance, not proofs. |
-| **Templates** | Press `Cmd/Ctrl + K` for 80+ ready-made algorithms in JavaScript and C++: sorting, DP, graphs, trees and more. |
+| **Language switcher** | Keep a local draft for each web language. Run prompts for detected input and reuses it until you switch programs. |
+| **Call tree** | Follow recursion as it happens and select any recorded call to revisit it. |
+| **Templates** | Press `Cmd/Ctrl + K` for 100+ ready-made algorithms in JavaScript, Java, C++ and Python: sorting, DP, graphs, trees and more. |
 | **Share and embed** | Share a link that carries your code, or embed the workbench with `?embed=true`. |
 | **Annotations** | Pin notes to specific steps to build a walkthrough. |
 | **VS Code** | A sidebar that highlights the running line in your own editor, asks for `cin` input, and works offline. |
 
 ## Try it
 
-**In the browser:** open [algoviz.somyacodes.in](https://algoviz.somyacodes.in), pick `index.js` or `main.cpp`, and press **Run**.
+**In the browser:** open [algoviz.somyacodes.in](https://algoviz.somyacodes.in), pick `index.js`, `Main.java` or `main.cpp`, and press **Run**.
 
 **In VS Code:** install [AlgoViz](https://marketplace.visualstudio.com/items?itemName=somyacodes.algoviz-vscode), open a `.cpp` or `.js` file, and press **⌘⌥V** (Ctrl+Alt+V on Windows/Linux). The running line lights up in your editor, and the AlgoViz sidebar draws your data structures.
 
@@ -120,17 +122,22 @@ Then open `http://localhost:3000`.
 graph LR
     A[Your code] --> B{Language}
     B -->|JavaScript| C[Acorn instrumenter + Web Worker]
-    B -->|C++| D[Tree-sitter instrumenter + Wasm Clang or Wandbox]
+    B -->|Python| P[Pyodide + Python tracing in a Web Worker]
+    B -->|Java| J[Lezer instrumentation + OpenJDK 21 on Godbolt]
+    J --> E
+    B -->|C++| D[Tree-sitter instrumenter + Wasm Clang or Godbolt]
     C --> E[Step timeline]
     D --> E
     E --> F[Structure detector]
     F --> G[Diagrams, call stack, complexity]
 ```
 
-Your code is instrumented to record every variable at every step, run in a sandbox, and replayed as a timeline. A detector then decides, for each variable, which single diagram fits its shape.
+Your code is instrumented to record variable and stack snapshots, run in a sandbox, and replayed as a timeline. A detector then decides, for each variable, which single diagram fits its shape.
 
 - **Frontend:** React 19, Vite, Monaco Editor, Tailwind CSS, Framer Motion, GSAP and WebGL on the landing page.
 - **JavaScript:** Acorn instrumentation, run in a Web Worker with a step limit.
+- **Python (web only)** runs locally in a Pyodide worker. Start with one of 28 examples. The first run downloads the runtime.
+- **Java (web only):** Open **Main.java** and run a single file with a main method. Run sends code and standard input to Godbolt. Avoid sensitive data.
 - **C++:** Tree-sitter instrumentation, compiled with WebAssembly Clang on your machine, or remotely with GCC.
 
 ## Documentation
@@ -138,6 +145,8 @@ Your code is instrumented to record every variable at every step, run in a sandb
 - [Introduction](docs/introduction.md)
 - [Setup guide](docs/setup-guide.md)
 - [Features and UI](docs/features-and-ui.md)
+- [Python engine and examples](docs/python-engine.md)
+- [Java engine and standard input](docs/java-engine.md)
 - [C++ engine](docs/cpp-engine.md)
 - [Instrumentation sandbox](docs/instrumentation-sandbox.md)
 - [Complexity analysis](docs/complexity-analysis.md)

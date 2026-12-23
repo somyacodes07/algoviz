@@ -4,7 +4,7 @@
 
 - [Node.js](https://nodejs.org/) 18 or later
 - A modern browser (Chrome, Firefox, Edge, Safari)
-- Internet access is required for Wandbox C++ execution; local Wasm C++ execution can work offline after its compiler bundle is available.
+- Internet access is required for Java and remote C++ execution; local Wasm C++ execution can work offline after its compiler bundle is available.
 
 ## Quick Start
 
@@ -34,7 +34,7 @@ npm run preview
 
 ## Environment
 
-No environment variables or API keys are required. C++ defaults to the Wandbox API. Choose **Local Wasm Clang** in Settings to compile and run in the browser; if Wasm cannot initialize, the app falls back to Wandbox.
+No environment variables or API keys are required. C++ defaults to the Godbolt API. Choose **Local Wasm Clang** in Settings to compile and run in the browser; if Wasm cannot initialize, the app falls back to Godbolt.
 
 ## WASM Files
 
@@ -49,8 +49,10 @@ These are loaded automatically on first use. No setup needed.
 
 If you're working without internet access:
 
+- **Python** runs locally with Pyodide from npm. Deploy the generated `python-runtime/` directory alongside the site. Run `npx tsx scripts/check-python-tracer.mts` to test the examples.
+- **Java**: Open `/visualizer/java/` with network access to Godbolt. No browser-side JDK or API key is needed. To run the local regression checks, install JDK 21 or newer and run `npx tsx scripts/check-java-tracer.mts`.
 - **JavaScript**: Works fully offline (all execution happens in-browser).
-- **C++**: Select Local Wasm Clang in Settings and make sure the compiler bundle is available. If initialization fails, the app attempts Wandbox, which requires internet access.
+- **C++**: Select Local Wasm Clang in Settings and make sure the compiler bundle is available. If initialization fails, the app attempts Godbolt, which requires internet access.
 
 ## Type Checking
 

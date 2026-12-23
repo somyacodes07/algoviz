@@ -1,3 +1,4 @@
+import pythonMd from '../../docs/python-engine.md?raw';
 import javaMd from '../../docs/java-engine.md?raw';
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
@@ -113,14 +114,14 @@ const docsStructure: DocSection[] = [
       summary:
         'AlgoViz is built around one promise: every step should reveal what the program knows right now, not just what it eventually prints.',
       metrics: [
-        { label: 'Supported Modes', value: 'JavaScript + Java + C++' },
+        { label: 'Supported Modes', value: 'JS, Java, C++, Python' },
         { label: 'Execution Surface', value: 'Browser + Godbolt' },
         { label: 'Teaching Focus', value: 'DSA and recursion' },
       ],
       steps: [
         {
           label: 'Author',
-          detail: 'Choose JavaScript, Java or C++ in the web editor.',
+          detail: 'Choose JavaScript, Java, C++ or Python in the web editor.',
           tone: 'amber',
         },
         {
@@ -259,6 +260,28 @@ const docsStructure: DocSection[] = [
     },
   },
   {
+    id: 'python-engine',
+    title: 'Python Execution Engine',
+    icon: <Terminal size={16} />,
+    content: pythonMd,
+    visual: {
+      eyebrow: 'Python',
+      title: 'Step through a Python script',
+      summary: 'Open main.py and run an example in your browser.',
+      metrics: [
+        { label: 'Runtime', value: 'Pyodide' },
+        { label: 'Templates', value: '28 examples' },
+        { label: 'Platform', value: 'Web' },
+      ],
+      steps: [
+        { label: 'Choose', detail: 'Select Read and Sort from Templates.', tone: 'blue' },
+        { label: 'Run', detail: 'Enter a line of numbers when prompted.', tone: 'amber' },
+        { label: 'Inspect', detail: 'Compare the list before and after sorting.', tone: 'emerald' },
+      ],
+      notes: ['The first run loads Python locally.', 'Review shared code before running it.'],
+    },
+  },
+  {
     id: 'java-engine',
     title: 'Java Execution Engine',
     icon: <Terminal size={16} />,
@@ -269,7 +292,7 @@ const docsStructure: DocSection[] = [
       summary: 'Open Main.java, paste a single file and supply any System.in values before running.',
       metrics: [
         { label: 'Compiler', value: 'OpenJDK 21' },
-        { label: 'Templates', value: '12 examples' },
+        { label: 'Templates', value: '20 examples' },
         { label: 'Platform', value: 'Web' },
       ],
       steps: [
@@ -446,7 +469,7 @@ const docsStructure: DocSection[] = [
       eyebrow: 'Performance Insight',
       title: 'Live time complexity estimation from source structure and runtime behavior',
       summary:
-        'The Complexity tab estimates Big-O notation using AST analysis for JavaScript and timeline-based heuristics for Java and C++, complete with hotspot heatmaps.',
+        'The Complexity tab estimates Big-O notation using AST analysis for JavaScript and Python and timeline-based heuristics for Java and C++, complete with hotspot heatmaps.',
       metrics: [
         { label: 'JS Analysis', value: 'Acorn AST walk' },
         { label: 'Java and C++ Analysis', value: 'Timeline heuristic' },
@@ -471,7 +494,7 @@ const docsStructure: DocSection[] = [
         },
       ],
       notes: [
-        'Works for JavaScript, Java and C++ — JS uses AST analysis, Java and C++ use source and trace heuristics.',
+        'Works for JavaScript, Java, C++ and Python — JS and Python use AST analysis, Java and C++ use source and trace heuristics.',
         'The hotspot heatmap reveals which lines appear most often in the trace.',
         'Supports O(1), O(log n), O(n), O(n log n), O(n²), O(n³), and O(2^n) detection.',
       ],
@@ -538,7 +561,7 @@ const docsStructure: DocSection[] = [
         },
         {
           label: 'Execute',
-          detail: 'Java, C++ and JavaScript produce compatible execution timelines.',
+          detail: 'Python, Java, C++ and JavaScript produce compatible execution timelines.',
           tone: 'blue',
         },
         {
@@ -588,7 +611,7 @@ const docsStructure: DocSection[] = [
         },
         {
           label: 'Execute',
-          detail: 'Run JavaScript or C++ in the sidebar. Java is available on the web.',
+          detail: 'Run JavaScript or C++ in the sidebar. Java and Python are available on the web.',
           tone: 'amber',
         },
       ],
@@ -707,6 +730,12 @@ const DocsPage: React.FC<DocsPageProps> = ({
                 className="flex w-full items-center justify-center rounded border border-slate-900 bg-rose-50 px-3 py-2 text-[11px] font-bold uppercase tracking-widest text-rose-700 dark:border-slate-700 dark:bg-[var(--dark-surface-3)] dark:text-rose-400"
               >
                 Open Java Visualizer
+              </a>
+              <a
+                href="/visualizer/python/"
+                className="flex w-full items-center justify-center rounded border border-slate-900 bg-emerald-50 px-3 py-2 text-[11px] font-bold uppercase tracking-widest text-emerald-700 dark:border-slate-700 dark:bg-[var(--dark-surface-3)] dark:text-emerald-400"
+              >
+                Open Python Visualizer
               </a>
               <a
                 href={cppHref}

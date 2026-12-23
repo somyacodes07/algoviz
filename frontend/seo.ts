@@ -19,7 +19,7 @@ export const HOME_FAQ_ITEMS: FaqItem[] = [
   {
     question: 'What is AlgoViz used for?',
     answer:
-      'AlgoViz is an interactive code visualizer and algorithm debugger that helps students, developers, and educators visualize JavaScript, Java and C++ code execution step by step. It renders live variables, call stack frames, supported data-structure diagrams, and console logs.',
+      'AlgoViz is an interactive code visualizer and algorithm debugger that helps students, developers, and educators visualize JavaScript, Java, C++ and Python code execution step by step. It renders live variables, call stack frames, supported data-structure diagrams, and console logs.',
   },
   {
     question: 'Can AlgoViz visualize recursion and sorting algorithms?',
@@ -29,7 +29,7 @@ export const HOME_FAQ_ITEMS: FaqItem[] = [
   {
     question: 'Where does each language run?',
     answer:
-      'JavaScript runs in a browser worker. Java 21 runs on Godbolt. C++ uses Godbolt by default on the web, with a local Wasm Clang option.',
+      'JavaScript and Python run in browser workers. Java 21 runs on Godbolt. C++ uses Godbolt by default on the web, with a local Wasm Clang option.',
   },
   {
     question: 'Is AlgoViz free to use?',
@@ -66,6 +66,11 @@ function getEditorLabels(language: AppLanguage): {
   title: string;
   description: string;
 } {
+  if (language === 'python') return {
+    title: 'Python Code Visualizer | AlgoViz',
+    description: 'Run Python locally in your browser and step through lists, recursion, stack frames and console output.',
+  };
+
   if (language === 'java') return {
     title: 'Java Code Visualizer | AlgoViz',
     description: 'Run Java 21 on Godbolt and step through arrays, collections, recursion, stack frames and standard input.',
@@ -95,7 +100,7 @@ export function getSeoConfig(origin: string, page: AppPage, language: AppLanguag
     const canonicalUrl = buildAbsoluteUrl(baseOrigin, ROUTES.docs);
     const title = 'AlgoViz Documentation | How the Code Visualizer Works';
     const description =
-      'Learn how to use AlgoViz to step through JavaScript, Java and C++ programs, inspect runtime state, and visualize common data structures and algorithms.';
+      'Learn how to use AlgoViz to step through JavaScript, Java, C++ and Python programs, inspect runtime state, and visualize common data structures and algorithms.';
 
     return {
       title,
@@ -111,7 +116,7 @@ export function getSeoConfig(origin: string, page: AppPage, language: AppLanguag
           '@id': `${canonicalUrl}#documentation`,
           name: 'AlgoViz Technical Documentation',
           url: canonicalUrl,
-          headline: 'How AlgoViz Visualizes JavaScript, Java & C++ Algorithms in Real Time',
+          headline: 'How AlgoViz Visualizes JavaScript, Java, C++ & Python Algorithms in Real Time',
           description,
           author: {
             '@type': 'Person',
@@ -164,7 +169,7 @@ export function getSeoConfig(origin: string, page: AppPage, language: AppLanguag
           '@context': 'https://schema.org',
           '@type': 'SoftwareApplication',
           '@id': `${canonicalUrl}#application`,
-          name: `AlgoViz ${language === 'java' ? 'Java' : language === 'c++' ? 'C++' : 'JavaScript'} Visualizer Workbench`,
+          name: `AlgoViz ${language === 'python' ? 'Python' : language === 'java' ? 'Java' : language === 'c++' ? 'C++' : 'JavaScript'} Visualizer Workbench`,
           applicationCategory: 'EducationalApplication',
           operatingSystem: 'Web',
           offers: {
@@ -197,7 +202,7 @@ export function getSeoConfig(origin: string, page: AppPage, language: AppLanguag
             {
               '@type': 'ListItem',
               position: 2,
-              name: language === 'java' ? 'Java Visualizer' : language === 'c++' ? 'C++ Visualizer' : 'JavaScript Visualizer',
+              name: language === 'python' ? 'Python Visualizer' : language === 'java' ? 'Java Visualizer' : language === 'c++' ? 'C++ Visualizer' : 'JavaScript Visualizer',
               item: canonicalUrl,
             },
           ],
@@ -207,9 +212,9 @@ export function getSeoConfig(origin: string, page: AppPage, language: AppLanguag
   }
 
   const canonicalUrl = buildAbsoluteUrl(baseOrigin, ROUTES.home);
-  const title = 'AlgoViz | JavaScript, Java & C++ Code Visualizer for Learning Algorithms';
+  const title = 'AlgoViz | JavaScript, Java, C++ & Python Code Visualizer for Learning Algorithms';
   const description =
-    'Step through JavaScript, Java and C++ code in your browser. Inspect variables and call stacks, and visualize arrays, trees, linked lists, graphs, and algorithms.';
+    'Step through JavaScript, Java, C++ and Python code in your browser. Inspect variables and call stacks, and visualize arrays, trees, linked lists, graphs, and algorithms.';
 
   return {
     title,
@@ -230,7 +235,7 @@ export function getSeoConfig(origin: string, page: AppPage, language: AppLanguag
       {
         '@context': 'https://schema.org',
         '@type': 'SoftwareApplication',
-        name: 'AlgoViz JavaScript, Java and C++ Code Visualizer',
+        name: 'AlgoViz JavaScript, Java, C++ and Python Code Visualizer',
         applicationCategory: 'EducationalApplication',
         applicationSubCategory: 'Code Visualizer',
         operatingSystem: 'Web browser',
@@ -243,7 +248,7 @@ export function getSeoConfig(origin: string, page: AppPage, language: AppLanguag
         image: imageUrl,
         sameAs: ['https://github.com/somyacodes07/algoviz'],
         featureList: [
-          'Step-by-step execution debugger for JavaScript, Java and C++',
+          'Step-by-step execution debugger for JavaScript, Java, C++ and Python',
           'Interactive Binary Search Tree (BST) visualizer',
           'Linked List visualizer with cycle detection',
           'Recursion call stack frames inspector',
@@ -300,6 +305,12 @@ export function getSeoConfig(origin: string, page: AppPage, language: AppLanguag
           {
             '@type': 'ListItem',
             position: 5,
+            name: 'Python Visualizer',
+            item: buildAbsoluteUrl(baseOrigin, ROUTES.visualizerPython),
+          },
+          {
+            '@type': 'ListItem',
+            position: 6,
             name: 'Documentation',
             item: buildAbsoluteUrl(baseOrigin, ROUTES.docs),
           },

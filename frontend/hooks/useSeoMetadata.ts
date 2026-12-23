@@ -57,7 +57,7 @@ export function useSeoMetadata(config: SeoConfig) {
     upsertMetaByName('apple-mobile-web-app-title', 'AlgoViz');
     upsertMetaByName('apple-mobile-web-app-capable', 'yes');
     upsertMetaByName('apple-mobile-web-app-status-bar-style', 'black-translucent');
-    upsertMetaByName('theme-color', config.canonicalUrl.endsWith('/visualizer/java/') ? '#be123c' : '#f97316');
+    upsertMetaByName('theme-color', config.canonicalUrl.endsWith('/visualizer/python/') ? '#047857' : config.canonicalUrl.endsWith('/visualizer/java/') ? '#be123c' : '#f97316');
     upsertMetaByName('referrer', 'strict-origin-when-cross-origin');
 
     upsertMetaByProperty('og:title', config.title);
@@ -69,7 +69,7 @@ export function useSeoMetadata(config: SeoConfig) {
     upsertMetaByProperty('og:image:width', '1200');
     upsertMetaByProperty('og:image:height', '630');
     upsertMetaByProperty('og:image:type', 'image/png');
-    upsertMetaByProperty('og:image:alt', 'AlgoViz: see how your code really works. A fibonacci(6) call tree running step by step, for JavaScript, Java and C++.');
+    upsertMetaByProperty('og:image:alt', 'AlgoViz: see how your code really works. A fibonacci(6) call tree running step by step, for JavaScript, Java, C++ and Python.');
     upsertMetaByProperty('og:site_name', 'AlgoViz');
     upsertMetaByProperty('og:locale', 'en_US');
 
@@ -77,7 +77,7 @@ export function useSeoMetadata(config: SeoConfig) {
     upsertMetaByName('twitter:title', config.title);
     upsertMetaByName('twitter:description', config.description);
     upsertMetaByName('twitter:image', config.imageUrl);
-    upsertMetaByName('twitter:image:alt', 'AlgoViz: see how your code really works. A fibonacci(6) call tree running step by step, for JavaScript, Java and C++.');
+    upsertMetaByName('twitter:image:alt', 'AlgoViz: see how your code really works. A fibonacci(6) call tree running step by step, for JavaScript, Java, C++ and Python.');
     upsertLink('canonical', config.canonicalUrl);
     upsertLink('manifest', '/site.webmanifest');
 

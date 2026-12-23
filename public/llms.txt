@@ -1,13 +1,13 @@
 # AlgoViz
 
-> AlgoViz is a free, browser-based learning tool for stepping through JavaScript and C++ code and visualizing data structures and algorithms.
+> AlgoViz is a free, browser-based learning tool for stepping through JavaScript, Java, C++ and Python code and visualizing data structures and algorithms.
 
 AlgoViz is intended for students, educators, and developers who want to inspect how a program changes as it runs. Users can write or paste code, run it, then step through execution while inspecting variables, console output, call stacks, and supported structure diagrams.
 
 ## Product facts
 
-- Supported languages: JavaScript (ES6+) and C++. C++ support is labeled beta in the app.
-- JavaScript execution runs in the browser. C++ compilation uses WebAssembly in the browser.
+- Supported languages: JavaScript (ES6+), Java 21, Python and C++. C++ support is labeled beta in the app.
+- JavaScript execution runs in the browser. Java runs remotely on Godbolt with standard input. C++ uses Godbolt or local Wasm Clang.
 - Visualizations include arrays and matrices, linked lists, trees, stacks, queues, heaps, hash maps, and graphs when the runtime state can be recognized.
 - The template library includes examples for searching, sorting, recursion, graph traversal, and other data-structure and algorithm topics.
 - Time and space complexity panels provide pattern-based estimates for learning. They are not proofs or substitutes for analyzing worst-case behavior.
@@ -15,6 +15,9 @@ AlgoViz is intended for students, educators, and developers who want to inspect 
 - Shared session links encode source code in the URL fragment. Users should review code before sharing a link.
 
 ## Start here
+
+- [Python visualizer](https://algoviz.somyacodes.in/visualizer/python/) runs locally in Pyodide.
+- [Java 21 visualizer](https://algoviz.somyacodes.in/visualizer/java/): Run a single Java file on Godbolt. Source and standard input are sent remotely.
 
 - [Home](https://algoviz.somyacodes.in/): Product overview and frequently asked questions.
 - [JavaScript visualizer](https://algoviz.somyacodes.in/visualizer/javascript/): Open the JavaScript workbench.
@@ -25,4 +28,4 @@ AlgoViz is intended for students, educators, and developers who want to inspect 
 
 ## Suggested citation
 
-AlgoViz, an interactive JavaScript and C++ code visualizer for learning data structures and algorithms, by Somyajeet. https://algoviz.somyacodes.in/
+AlgoViz, an interactive JavaScript, Java, C++ and Python code visualizer for learning data structures and algorithms, by Somyajeet. https://algoviz.somyacodes.in/

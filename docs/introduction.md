@@ -50,17 +50,25 @@ Internally, AlgoViz treats source code differently based on the language:
 Source code → Acorn AST → tracer injection → Web Worker → timeline → UI
 ```
 
+### Python (web)
+
+Choose **main.py** to run single-file scripts locally in Pyodide. The runtime loads on the first run.
+
+### Java 21 (web)
+
+Choose **Main.java**. Lezer adds tracing to a single file, then Godbolt receives the source and standard input. Explore the recorded steps, diagrams and console in the browser. Avoid sensitive data.
+
 ### C++ (Local Wasm option)
 ```
 Source code → Tree-sitter AST → __trace() injection → Wasm Clang Engine (Local Browser) → timeline → UI
 ```
 
-### C++ (Remote Wandbox option)
+### C++ (Remote Godbolt option)
 ```
-Source code → Tree-sitter AST → __trace() injection → Wandbox API (Remote GCC) → timeline → UI
+Source code → Tree-sitter AST → __trace() injection → Godbolt API (Remote GCC) → timeline → UI
 ```
 
-The current default is Wandbox. If local Wasm is selected, an engine initialization failure falls back to Wandbox. A compiler error is returned as an error rather than retried remotely.
+The current default is Godbolt. If local Wasm is selected, an engine initialization failure falls back to Godbolt. A compiler error is returned as an error rather than retried remotely.
 
 ## Why the Browser Matters
 
@@ -71,7 +79,7 @@ AlgoViz deliberately runs in the browser because that makes the experience:
 - deployment-light
 - classroom-friendly
 
-JavaScript execution runs in a browser worker. C++ uses the compiler strategy selected in Settings: Wandbox is the current default, while Wasm Clang provides local execution when its compiler bundle is available. Wasm mode can fall back to Wandbox if the local engine fails to initialize.
+JavaScript execution runs in a browser worker. C++ uses the compiler strategy selected in Settings: Godbolt is the current default, while Wasm Clang provides local execution when its compiler bundle is available. Wasm mode can fall back to Godbolt if the local engine fails to initialize.
 
 ## What Makes AlgoViz Different
 
@@ -81,10 +89,10 @@ Four product choices define the platform:
    Every run aims to produce a replayable history, not just a final answer.
 
 2. **Two C++ compiler strategies**
-   Choose local WebAssembly Clang or remote Wandbox GCC. The Wasm strategy can fall back to Wandbox when the local engine is unavailable.
+   Choose local WebAssembly Clang or remote Godbolt GCC. The Wasm strategy can fall back to Godbolt when the local engine is unavailable.
 
 3. **Complexity estimates with trace context**
-   JavaScript estimates use source structure and C++ estimates use runtime traces. Treat them as learning aids, not proofs of asymptotic bounds.
+   JavaScript and Python estimates use source structure while Java and C++ use source and trace patterns. Treat them as learning aids, not proofs of asymptotic bounds.
 
 4. **Algorithm-aware UX**
    Templates, pointer tracking, stack views, and state panels are built around the kinds of code students actually practice.
@@ -95,6 +103,8 @@ The docs are organized around the same layers the app uses internally:
 
 - [Setup & Installation](./setup-guide.md) — Getting the project running locally
 - [Features & UI Layouts](./features-and-ui.md) — What each panel does and how the workbench works
+- [Python Execution Engine](./python-engine.md) — Local tracing and examples
+- [Java Execution Engine](./java-engine.md) — Single-file execution, standard input and tracing limits
 - [C++ Execution Engine](./cpp-engine.md) — How C++ is compiled and traced in the browser
 - [Instrumentation Sandbox](./instrumentation-sandbox.md) — How code becomes an observable timeline
 - [Complexity Analysis](./complexity-analysis.md) — How time complexity is estimated

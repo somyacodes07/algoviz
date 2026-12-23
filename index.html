@@ -4,10 +4,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <title>AlgoViz | JavaScript &amp; C++ Code Visualizer for Learning Algorithms</title>
+  <title>AlgoViz | JavaScript, Java, C++ &amp; Python Code Visualizer for Learning Algorithms</title>
   <meta
     name="description"
-    content="Step through JavaScript and C++ code in your browser. Inspect variables and call stacks, and visualize arrays, trees, linked lists, graphs, and algorithms."
+    content="Step through JavaScript, Java, C++ and Python code in your browser. Inspect variables and call stacks, and visualize arrays, trees, linked lists, graphs, and algorithms."
   />
   <meta
     name="robots"
@@ -34,10 +34,10 @@
   <meta name="distribution" content="global" />
   
   <!-- Open Graph / Facebook / Discord -->
-  <meta property="og:title" content="AlgoViz | JavaScript &amp; C++ Code Visualizer for Learning Algorithms" />
+  <meta property="og:title" content="AlgoViz | JavaScript, Java, C++ &amp; Python Code Visualizer for Learning Algorithms" />
   <meta
     property="og:description"
-    content="Step through JavaScript and C++ code in your browser. Inspect variables and call stacks, and visualize arrays, trees, linked lists, graphs, and algorithms."
+    content="Step through JavaScript, Java, C++ and Python code in your browser. Inspect variables and call stacks, and visualize arrays, trees, linked lists, graphs, and algorithms."
   />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://algoviz.somyacodes.in/" />
@@ -46,19 +46,19 @@
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta property="og:image:type" content="image/png" />
-  <meta property="og:image:alt" content="AlgoViz: see how your code really works. A fibonacci(6) call tree running step by step, for JavaScript and C++." />
+  <meta property="og:image:alt" content="AlgoViz: see how your code really works. A fibonacci(6) call tree running step by step, for JavaScript, Java, C++ and Python." />
   <meta property="og:site_name" content="AlgoViz" />
   <meta property="og:locale" content="en_US" />
 
   <!-- Twitter / X -->
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="AlgoViz | JavaScript &amp; C++ Code Visualizer for Learning Algorithms" />
+  <meta name="twitter:title" content="AlgoViz | JavaScript, Java, C++ &amp; Python Code Visualizer for Learning Algorithms" />
   <meta
     name="twitter:description"
-    content="Step through JavaScript and C++ code. Inspect variables and call stacks, and visualize common data structures and algorithms."
+    content="Step through JavaScript, Java, C++ and Python code. Inspect variables and call stacks, and visualize common data structures and algorithms."
   />
   <meta name="twitter:image" content="https://algoviz.somyacodes.in/og-image-v2.png" />
-  <meta name="twitter:image:alt" content="AlgoViz: see how your code really works. A fibonacci(6) call tree running step by step, for JavaScript and C++." />
+  <meta name="twitter:image:alt" content="AlgoViz: see how your code really works. A fibonacci(6) call tree running step by step, for JavaScript, Java, C++ and Python." />
   
   <link rel="canonical" href="https://algoviz.somyacodes.in/" />
   <link rel="alternate" type="text/plain" href="/llms.txt" title="AlgoViz information for language models" />
@@ -114,7 +114,7 @@
           "@id": "https://algoviz.somyacodes.in/#website",
           "url": "https://algoviz.somyacodes.in/",
           "name": "AlgoViz",
-          "description": "Step through JavaScript and C++ code in your browser. Inspect variables and call stacks, and visualize arrays, trees, linked lists, graphs, and algorithms.",
+          "description": "Step through JavaScript, Java, C++ and Python code in your browser. Inspect variables and call stacks, and visualize arrays, trees, linked lists, graphs, and algorithms.",
           "publisher": {
             "@type": "Person",
             "name": "Somyajeet",
@@ -124,7 +124,7 @@
         {
           "@type": "SoftwareApplication",
           "@id": "https://algoviz.somyacodes.in/#application",
-          "name": "AlgoViz JavaScript and C++ Code Visualizer",
+          "name": "AlgoViz JavaScript, Java, C++ and Python Code Visualizer",
           "applicationCategory": "EducationalApplication",
           "applicationSubCategory": "Code Visualizer",
           "operatingSystem": "Web browser",
@@ -140,14 +140,14 @@
             "availability": "https://schema.org/InStock"
           },
           "featureList": [
-            "Step-by-step JavaScript and C++ execution playback",
+            "Step-by-step JavaScript, Java, C++ and Python execution playback",
             "Variable and call-stack inspection",
             "Array, matrix, tree, linked-list, stack, queue, and graph diagrams",
             "Algorithm templates for sorting, search, recursion, and graph traversal",
             "Pattern-based time-complexity estimates",
             "C++ compilation in the browser with WebAssembly"
           ],
-        "description": "Step through JavaScript and C++ code in your browser. Inspect variables and call stacks, and visualize arrays, trees, linked lists, graphs, and algorithms."
+        "description": "Step through JavaScript, Java, C++ and Python code in your browser. Inspect variables and call stacks, and visualize arrays, trees, linked lists, graphs, and algorithms."
         },
         {
           "@type": "FAQPage",
@@ -158,7 +158,7 @@
             "name": "What is AlgoViz used for?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "AlgoViz is an interactive code visualizer and algorithm debugger that helps students, developers, and educators visualize JavaScript and C++ code execution step by step. It renders live variables, call stack frames, supported data-structure diagrams, and console logs."
+                "text": "AlgoViz is an interactive code visualizer and algorithm debugger that helps students, developers, and educators visualize JavaScript, Java, C++ and Python code execution step by step. It renders live variables, call stack frames, supported data-structure diagrams, and console logs."
               }
             },
             {
@@ -171,10 +171,10 @@
             },
             {
               "@type": "Question",
-            "name": "Does AlgoViz support C++ code execution as well as JavaScript?",
+            "name": "Where does each language run?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Yes. JavaScript runs natively in the browser execution sandbox, while C++ code is compiled locally using a WebAssembly build of Clang and instrumented via Tree-sitter AST parsing for line-by-line step debugging."
+                "text": "JavaScript and Python run in browser workers. Java 21 runs on Godbolt. C++ uses Godbolt by default on the web, with a local Wasm Clang option."
               }
             },
             {
@@ -244,6 +244,18 @@
             {
               "@type": "ListItem",
               "position": 4,
+              "name": "Java Visualizer",
+              "item": "https://algoviz.somyacodes.in/visualizer/java/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 5,
+              "name": "Python Visualizer",
+              "item": "https://algoviz.somyacodes.in/visualizer/python/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 6,
               "name": "Documentation",
               "item": "https://algoviz.somyacodes.in/docs/"
             }
@@ -280,10 +292,10 @@
     <main style="font-family: Inter, system-ui, sans-serif; max-width: 900px; margin: 0 auto; padding: 3rem 1.5rem; line-height: 1.7; color: #0f172a;">
       <header style="border-bottom: 3px solid #ea580c; padding-bottom: 1.5rem; margin-bottom: 2rem;">
         <h1 style="font-size: 2.5rem; font-weight: 900; color: #ea580c; margin: 0 0 0.5rem 0; letter-spacing: -0.02em;">
-          AlgoViz - JavaScript & C++ Code Visualizer
+          AlgoViz - JavaScript, Java, C++ & Python Code Visualizer
         </h1>
         <p style="font-size: 1.2rem; font-weight: 600; color: #475569; margin: 0;">
-          A browser-based code visualizer for learning JavaScript and C++ through step-by-step execution, runtime inspection, and data-structure diagrams.
+          A browser-based code visualizer for learning JavaScript, Java, C++ and Python through step-by-step execution, runtime inspection, and data-structure diagrams.
         </p>
       </header>
 
@@ -294,6 +306,8 @@
         <ul style="list-style: none; padding: 0; margin: 0.5rem 0 0 0; display: flex; gap: 1.25rem; flex-wrap: wrap;">
           <li><a href="/" style="color: #ea580c; font-weight: 700; text-decoration: underline;">Home</a></li>
           <li><a href="/visualizer/javascript/" style="color: #ea580c; font-weight: 700; text-decoration: underline;">JavaScript visualizer</a></li>
+          <li><a href="/visualizer/java/" style="color: #be123c; font-weight: 700; text-decoration: underline;">Java visualizer</a></li>
+          <li><a href="/visualizer/python/" style="color: #047857; font-weight: 700; text-decoration: underline;">Python visualizer</a></li>
           <li><a href="/visualizer/cpp/" style="color: #ea580c; font-weight: 700; text-decoration: underline;">C++ visualizer</a></li>
           <li><a href="/docs/" style="color: #ea580c; font-weight: 700; text-decoration: underline;">Documentation</a></li>
         </ul>
@@ -304,7 +318,7 @@
           What is AlgoViz?
         </h2>
         <p>
-          AlgoViz (<strong>algoviz.somyacodes.in</strong>) is a free browser-based learning tool. Write or paste JavaScript or C++, step through execution, and inspect variables, call-stack frames, console output, and supported data-structure diagrams. Complexity panels provide pattern-based estimates for learning.
+          AlgoViz (<strong>algoviz.somyacodes.in</strong>) is a free browser-based learning tool. Write or paste JavaScript, Java, C++ or Python, step through execution, and inspect variables, call-stack frames, console output, and supported data-structure diagrams. Complexity panels provide pattern-based estimates for learning.
         </p>
       </section>
 
@@ -351,7 +365,7 @@
         </h2>
         <dl>
           <dt style="font-size: 1.1rem; font-weight: 700; color: #0f172a; margin-top: 1rem;">How does C++ visualization work in the browser?</dt>
-          <dd style="color: #475569; margin-left: 0; margin-bottom: 1rem;">C++ source code is compiled locally using a WebAssembly build of Clang. AlgoViz uses Tree-sitter AST parsing to instrument memory assignments and control flows, allowing seamless step-by-step execution in your web browser.</dd>
+          <dd style="color: #475569; margin-left: 0; margin-bottom: 1rem;">C++ uses remote GCC by default or local WebAssembly Clang. AlgoViz uses Tree-sitter AST parsing to instrument memory assignments and control flows, allowing seamless step-by-step execution in your web browser.</dd>
 
           <dt style="font-size: 1.1rem; font-weight: 700; color: #0f172a; margin-top: 1rem;">Can I use AlgoViz to study data structures and algorithms?</dt>
           <dd style="color: #475569; margin-left: 0; margin-bottom: 1rem;">Yes. AlgoViz is designed as a learning aid for stepping through code and inspecting supported data structures, variables, and call stacks.</dd>

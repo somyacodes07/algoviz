@@ -5,8 +5,9 @@
 AlgoViz runs the code you give it, so isolation matters:
 
 - **JavaScript** runs in a Web Worker, with a step limit and a time limit. The website runs it in your browser, and the VS Code extension runs it in the sidebar webview.
-- **C++** is compiled to WebAssembly by a bundled Clang and runs in the same sandboxed environment. There is a step limit here too.
-- **Remote compiler (optional):** if you choose the remote compiler (`algoviz.cppCompiler: api` in VS Code, or the API option on the website), your C++ source is sent to Compiler Explorer to be compiled.
+- **Python (web only)** runs in a Pyodide worker. Python can use JavaScript and network APIs available to the worker. Review code before running it and keep secrets out of the workbench.
+- **Java (web only)** sends instrumented source and standard input to Compiler Explorer (Godbolt) when you run a program. Keep credentials, private code and personal data out of both fields.
+- **C++** uses remote GCC by default on the website. The VS Code extension defaults to local Wasm Clang. Remote runs and fallbacks after local engine failures send instrumented source and any supplied input to Godbolt.
 - **VS Code extension:** the webview has a strict content security policy. It only reads the file you ask it to visualize.
 
 ## Supported versions

@@ -11,28 +11,14 @@ AlgoViz can be used directly inside your Visual Studio Code editor, providing a 
 
 *Alternatively, you can install it directly from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=somyacodes.algoviz-vscode) or the [Open VSX Registry](https://open-vsx.org/extension/somyacodes/algoviz-vscode).*
 
-## How to Use
+## Run a program
 
-### Method 1: Editor Run Menu (Recommended)
-1. Open a `.js`, `.jsx`, `.ts`, `.tsx`, `.c`, or `.cpp` file in your editor.
-2. Click the **Play button dropdown** (Run menu) in the top-right corner of the editor.
-3. Select **`AlgoViz: Visualize Active File`**.
-4. The visualizer will automatically open in a split pane, pulling in your active code and detecting the language!
+Open a JavaScript or C++ file and press **Cmd+Option+V** on macOS or **Ctrl+Alt+V** on Windows and Linux. The sidebar shows diagrams, variables, call frames and output alongside the active editor. If the program reads input, supply it before running. Use the play button or step with **Cmd+Option+Arrow** or **Ctrl+Alt+Arrow**.
 
-### Method 2: Command Palette
-1. Open your command palette (`Cmd+Shift+P` / `Ctrl+Shift+P`).
-2. Type and select **`AlgoViz: Open Visualizer Workbench`**.
-3. The AlgoViz workbench will open in a new editor tab next to your current files.
-4. You can now write or paste your code inside the visualization window.
+[Java 21](/visualizer/java/) and [Python](/visualizer/python/) are available only on the web.
 
-Once open, simply click **Play/Run** to see the magic happen!
+## Execution
 
-## Offline Execution
+JavaScript uses a local web worker. The extension defaults to local Wasm Clang for C++. Selecting the remote strategy or falling back after a local engine failure sends instrumented C++ to Godbolt.
 
-JavaScript execution runs locally in a web worker. C++ uses the compiler strategy selected in Settings. The current default is Wandbox, which sends instrumented source to a remote service; choose Local Wasm Clang for browser-side compilation. Wasm can run offline after its compiler bundle is available, but may fall back to Wandbox if initialization fails.
-
-The extension includes the workbench, execution timeline, complexity estimates, variable inspection, and call stack views. The webview synchronizes edits from the active supported editor after a short debounce. JavaScript and TypeScript files use the JavaScript engine; C and C++ files use the C++ engine.
-
-The editor context menu and automatic activation support `.js`, `.jsx`, `.ts`, `.tsx`, `.c`, and `.cpp` files. The extension package version is **1.2.0**. Check the [extension changelog](../algoviz-extension/CHANGELOG.md) for release notes.
-
-The extension runs the same responsive workbench as the website. On narrow panels, use the **Code** and **Workspace** switcher to give the editor or visualization the full available width. The workspace panel selector can show Variables, Call stack, Complexity, or a detected diagram; Variables appears automatically when no diagram is available.
+The extension also routes C files through the C++ engine and TypeScript and JSX files through the JavaScript engine. Language-specific syntax outside those engines may fail.

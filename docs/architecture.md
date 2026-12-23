@@ -4,49 +4,13 @@ This document provides a technical overview of AlgoViz's internal architecture f
 
 ## System Architecture
 
-```
-┌──────────────────────────────────────────────────────────────────┐
-│                        FRONTEND (React)                         │
-│                                                                  │
-│  ┌─────────┐  ┌─────────────┐  ┌──────────┐  ┌──────────────┐  │
-│  │ Monaco   │  │ Variables   │  │ Call     │  │ Performance  │  │
-│  │ Editor   │  │ Panel       │  │ Stack    │  │ Panel        │  │
-│  └────┬─────┘  └──────▲──────┘  └────▲─────┘  └──────▲───────┘  │
-│       │               │              │               │          │
-│       │        ┌──────┴──────────────┴───────────────┘          │
-│       │        │          useExecutionEngine()                   │
-│       │        │    (Timeline state + playback controls)         │
-│       │        └──────────────┬──────────────────────┘          │
-│       │                      │                                   │
-│       ▼                      ▼                                   │
-│  ┌──────────────────────────────────────────────────────────┐   │
-│  │                    executeCode()                          │   │
-│  │              backend/sandbox/runtime/executor.ts          │   │
-│  └─────────┬─────────────────────────────┬──────────────────┘   │
-│            │                             │                       │
-└────────────┼─────────────────────────────┼───────────────────────┘
-             │                             │
-    ┌────────▼────────┐          ┌─────────▼─────────┐
-    │ C++ (configured)│          │ JS (Web Worker)   │
-    │ Wasm or Wandbox │          │                   │
-    │  Instrument C++ │          │                   │
-    │ Compile or POST │          │  Instrument JS    │
-    │  Parse traces   │          │ Capture snapshots│
-    │                 │          │                   │
-    └────────┬────────┘          └─────────┬───────────┘
-             │                             │
-             └──────────┬──────────────────┘
-                        │
-               ┌────────▼────────┐
-               │ analyzeComplexity│
-               │  AST or Timeline │
-               │  heuristic       │
-               └────────┬────────┘
-                        │
-                        ▼
-               ┌─────────────────┐
-               │ Timeline + UI   │
-               └─────────────────┘
+```text
+Web editor → useExecutionEngine → executeCode
+  JavaScript → Acorn → Web Worker
+  Python     → Pyodide → sys.settrace in a Web Worker
+  Java       → Lezer → Godbolt OpenJDK 21
+  C++        → Tree-sitter → Godbolt GCC or Wasm Clang
+All paths → timeline + complexity analysis → state diff → playback and diagrams
 ```
 
 ## Key Modules
@@ -61,7 +25,9 @@ The workspace panel selector can display diagrams, variables, the call stack, or
 
 The central entry point for all code execution. Routes based on language:
 
-- **C++**: Uses the configured compiler strategy. The default is Wandbox; choosing Wasm runs locally and falls back to Wandbox if the local engine fails to initialize.
+- **C++**: Uses the configured compiler strategy. The default is Godbolt; choosing Wasm runs locally and falls back to Godbolt if the local engine fails to initialize.
+- **Python** runs in a disposable worker. Vite serves the Pyodide runtime at `/python-runtime/`. The worker returns snapshots and Python AST hints.
+- **Java**: `javaExecutor.ts` uses `javaInstrumenter.ts` and `javaTrace.ts` to insert probes, sends source and stdin to Godbolt and parses `__AVJ__` records. The web app loads this path on demand.
 - **JavaScript**: Always uses Web Worker with Acorn instrumentation
 
 ### Wasm Clang Engine (`wasmClangEngine.ts`)
@@ -72,12 +38,12 @@ Handles the local C++ pipeline when selected:
 2. Compiles to WebAssembly directly in the browser
 3. Executes and parses `__TRACE__` blocks from stdout
 
-### Wandbox Executor (`wandboxExecutor.ts`)
+### Godbolt Executor (`wandboxExecutor.ts`)
 
-Handles the C++ → Wandbox API pipeline:
+Handles the C++ → Godbolt API pipeline:
 
 1. Instruments C++ with `CppInstrumenter`
-2. POSTs to `https://wandbox.org/api/compile.json`
+2. POSTs to `https://godbolt.org/api/compiler/g132/compile`
 3. Parses `__TRACE__` blocks from stdout
 4. Returns categorized errors (network vs. compiler)
 
@@ -105,7 +71,7 @@ Worker execution environment for JavaScript:
 Dual-mode complexity estimation:
 
 - **JS mode**: Acorn AST walk detects loops, recursion, sort calls
-- **C++ mode**: Timeline heuristic infers complexity from hit patterns
+- **Java and C++ mode**: Timeline heuristic infers complexity from hit patterns
 - Both modes produce the same `ComplexityAnalysis` data structure
 
 ### Tree-sitter Parser (`parser.ts`)
@@ -145,8 +111,8 @@ The worker stores console output **incrementally** (delta per step). The fronten
 | `runtime` | Code threw during execution | Shows runtime error with partial trace |
 | `timeout` | Exceeded step/time limit | Shows timeout message |
 | `worker` | Web Worker crashed | Shows crash message |
-| `networkError` | Wandbox unreachable | Displays error if Wasm Clang is also unavailable |
-| `compilerError` | Clang/GCC compilation failed | Shows compiler error in Console Panel |
+| `networkError` | Godbolt unreachable | Displays a connection error |
+| `compilerError` | Java, Clang or GCC compilation failed | Shows compiler diagnostics |
 
 ## Build & Deployment
 

@@ -4,6 +4,14 @@ All notable changes to AlgoViz are listed here. The web app is released continuo
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+- Web workbench now includes per-language drafts, inline diagnostics and animated swaps. Compact layouts adapt to the width of each pane.
+- Added Python with local Pyodide tracing, 28 examples and an emerald theme.
+- Added a keyboard-accessible language menu, reusable standard input, optional step explanations, call trees and responsive playback controls.
+- Centered the landing navigation and added circular language transitions with reduced-motion support.
+- Added Java 21 to the web visualizer with a crimson theme, standard input, 20 examples, and replay of variables, console output and stack frames. Java runs on Godbolt. See the [Java guide](docs/java-engine.md).
+
 ## 2026-11 — VS Code extension 2.x
 
 ### Added

@@ -1,6 +1,12 @@
 # Features & UI Layouts
 
-AlgoViz uses a **Neo-Brutalist Developer's Workbench** design with bold typography, high contrast borders, and precise geometric layouts. The UI leverages the **Native View Transitions API** for seamless, hardware-accelerated dark/light mode toggling, creating a stunning visual experience without sacrificing performance.
+Choose **JavaScript**, **Java 21**, **C++** or **Python** in the header. Edits are saved as a separate local draft for each language. Loading a template or snapshot replaces that draft. Save a named snapshot first if you want to keep both versions. Shared code opens separately until you edit it.
+
+## Standard input
+
+Press **Run**. If AlgoViz detects an input read, it asks for values once. Use **Edit input** to change them. Detection uses source patterns, so an unused branch may still prompt. Choose **Run without input** to skip it. Python reads one line per `input()`. JavaScript reads one line per `prompt()` or `readline()` and returns `null` after the last line. Use `Number(prompt())` to read a number. Java reads `System.in`, and C++ reads `cin` or `getline`. Standard input stays out of saved drafts, snapshots and share links. Switching languages clears the input.
+
+Java and remote C++ send code and input to Godbolt. Local C++ may fall back to Godbolt if the local engine fails. Avoid sensitive data.
 
 ## 1. Step-by-Step Execution
 
@@ -14,7 +20,7 @@ The timeline playback system lets you:
 
 ## 2. Execution Details
 
-The workspace panel selector lets users switch between a detected diagram, Variables, Call stack, and Complexity. When there is no diagram to show, the workspace defaults to Variables. The current step summary calls out observable changes such as an array swap, pointer move, or scalar update.
+The workspace panel selector lets users switch between a detected diagram, Variables, Call stack, Call tree and Complexity. When there is no diagram to show, the workspace defaults to Variables. The current step summary calls out observable changes such as an array swap, pointer move, or scalar update. Select the summary to expand a long explanation.
 
 On phones, **Code** and **Workspace** are full-size switchable views so the editor and visualization do not have to compete for narrow screen space. On desktop, both remain side by side and can be resized.
 
@@ -27,7 +33,7 @@ The Variables view shows in-scope values:
 
 ## 3. Array Pointers and Cell Access
 
-A pointer tag sits above an array cell when a variable indexes it. AlgoViz reads the source to find the variables used inside `arr[...]`, and also keeps conventional names (`i`, `j`, `k`, `left`, `right`, `lo`, `hi`, `low`, `high`, `mid`, `slow`, `fast`). Constants that happen to be small numbers, like `target` or `maxVal`, are not drawn as pointers.
+A pointer tag sits above an array cell when a variable indexes it. AlgoViz reads the source to find the variables used inside `arr[...]`, and keeps common search boundaries. Without subscript hints it looks for conventional names (`i`, `j`, `k`, `left`, `right`, `lo`, `hi`, `low`, `high`, `mid`, `slow`, `fast`). Constants that happen to be small numbers, like `target` or `maxVal`, are not drawn as pointers.
 
 The current line is read too. Cells it **writes** are filled orange, and cells it **reads** get a dashed blue outline. In `dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1])` you see the one cell being written and the two it depends on. This works for arrays, strings, grids and tables, and for index expressions such as `Math.floor((i - 1) / 2)` or `dp[i - 1][w - weights[i - 1]]`.
 
@@ -37,12 +43,12 @@ The current line is read too. Cells it **writes** are filled orange, and cells i
 
 The Complexity view provides heuristic estimates, not a proof of asymptotic complexity:
 
-- **Big-O notation** estimated from source structure (JS) or runtime trace patterns (C++)
+- **Big-O notation** estimated from source structure (JS and Python) or source and trace patterns (Java and C++)
 - **Operations count** showing total traced steps
 - **Unique lines** executed
 - **Peak stack depth** for recursion analysis
 - **Hot-line heatmap** showing which lines run most frequently
-- Available for **JavaScript and C++**; treat estimates as guidance, especially for code that does not match common algorithm patterns.
+- Available for **JavaScript, Java, C++ and Python**; treat estimates as guidance, especially for code that does not match common algorithm patterns.
 
 ## 5. Command Palette Templates
 
@@ -52,27 +58,26 @@ Press `Cmd+K` to launch the **Templates Command Palette**:
 - **Data Structures**: Linked List traversals, Stack implementations
 - **Graphs**: BFS, DFS, Dijkstra
 - **Math**: Sieve of Eratosthenes, Fibonacci
-- Available for both JavaScript and C++
+- Available for JavaScript, Java, C++ and Python
 
 ## 6. Monaco Code Editor
 
 Microsoft's Monaco Editor provides:
 
-- Full syntax highlighting for JavaScript and C++
+- Full syntax highlighting for JavaScript, Java, C++ and Python
 - The active line highlights as the execution cursor steps through time
+- Compiler and runtime errors appear beside the editor. If the engine reports a source line, Monaco marks it.
 - Dark mode support
 
-## 7. Call Stack View
+## 7. Call stack and call tree
 
-The Call Stack tab dynamically visualizes function call depth:
+**Call stack** shows the active frames. Choose **Call tree** from the panel menu to see calls appear as you step. The filled node is the current call, outlined ancestors are still running and gray borders indicate returned calls. Select a node to pause and jump to its first recorded step. Large or deep trees switch to an indented list.
 
-- Watch recursive trees branch and collapse
-- See Fibonacci DFS or dynamic programming branches expand
-- Track which function is currently executing
+During forward playback, exchanged array values travel between their cells. This also works for swaps made with two consecutive writes and a temporary variable. Reduced-motion mode keeps the highlights without moving the values.
 
 ## 8. Console Output
 
-The Console panel replays `console.log` (JS) and `cout` (C++) output:
+Console opens once when playback reaches output. It replays `print` (Python), `console.log` (JS), `System.out` (Java) and `cout` (C++) output:
 
 - Output appears at the exact step it was emitted
 - Error messages display with distinct styling
@@ -113,8 +118,9 @@ Click the **Share** button to generate a shareable URL that encodes your current
 ## 11. Preferences & Settings Panel
 
 Click the gear icon in the Workbench header to open the Preferences dialog:
-- **Permanent Theme Accent**: Toggle between **Auto** (language-adaptive saffron/blue theme transition), **Saffron** (JavaScript-styled orange Neo-Brutalist look), or **Blue** (C++ styled blue look) to pin your preferred layout style.
-- **C++ Compiler Strategy**: Choose **Wandbox Remote API** (sends instrumented code to a remote compiler) or **WebAssembly Clang Engine** (runs the compiler bundle in the browser). Wandbox is the current default; Wasm mode can fall back to Wandbox if initialization fails.
+- Turn off **Step explanations** in Settings to hide the English summary above the visualization. The preference persists across reloads.
+- **Permanent Theme Accent**: Toggle between **Auto** (language-adaptive saffron/crimson/blue/emerald theme transition), **Saffron** (JavaScript-styled orange Neo-Brutalist look), **Crimson** (Java), **Emerald** (Python), or **Blue** (C++) to pin your preferred layout style.
+- **C++ Compiler Strategy**: Choose **Godbolt Remote API** (sends instrumented code to a remote compiler) or **WebAssembly Clang Engine** (runs the compiler bundle in the browser). Godbolt is the current default; Wasm mode can fall back to Godbolt if initialization fails.
 - **Default Array Rendering**: Configure 1D array visualizers to display standard **Memory Cells** or numeric **Bar Charts** (height communicates relative ordering).
 
 ## 12. Enlarged Diagram View (Zoomable & Pannable Modal)

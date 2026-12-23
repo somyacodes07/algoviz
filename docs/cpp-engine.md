@@ -2,7 +2,7 @@
 
 ## Overview
 
-AlgoViz supports two C++ execution strategies: local Wasm Clang and remote Wandbox GCC. The current default is Wandbox. If Wasm is selected but cannot initialize, the executor falls back to Wandbox; compile errors do not trigger a fallback.
+AlgoViz supports two C++ execution strategies: local Wasm Clang and remote Godbolt GCC. The current default is Godbolt. If Wasm is selected but cannot initialize, the executor falls back to Godbolt; compile errors do not trigger a fallback.
 
 ## Execution Flow
 
@@ -15,10 +15,10 @@ C++ Source Code
   │    ├─ Binary executes locally, printing __TRACE__ JSON
   │    └─ Timeline + Complexity Analysis returned to UI
   │
-  └─ Wandbox API (default; also Wasm initialization fallback)
+  └─ Godbolt API (default; also Wasm initialization fallback)
        ├─ Tree-sitter parses C++ into AST
        ├─ Source-to-source instrumenter injects __trace() calls
-       ├─ Instrumented code POSTed to Wandbox (remote GCC)
+       ├─ Instrumented code POSTed to Godbolt (remote GCC)
        ├─ __TRACE__ JSON blocks parsed from stdout
        └─ Timeline + Complexity Analysis returned to UI
 ```
@@ -109,37 +109,29 @@ Every struct or class declared at file or class scope gets a hidden-friend `__to
 
 Function parameters are traced along with local variables. Lambdas only see globals and their own parameters, because they cannot read uncaptured locals.
 
-## Remote Engine: Wandbox API
+## Remote Engine: Godbolt API
 
-When Wandbox is selected, the instrumented C++ source is sent to the Wandbox service. When Wasm is selected, the executor also uses Wandbox if the local engine fails to initialize. This sends source code to a remote service and requires network access.
+When Godbolt is selected, the instrumented C++ source is sent to the Godbolt service. When Wasm is selected, the executor also uses Godbolt if the local engine fails to initialize. This sends source code to a remote service and requires network access.
 
 ### When Fallback Activates
 
 | Scenario | Engine Used |
 |---|---|
-| Wandbox selected | Wandbox API (Remote GCC) |
+| Godbolt selected | Godbolt API (Remote GCC) |
 | Wasm selected and initialized | Wasm Clang (Local) |
-| Wasm initialization failure | Wandbox API (Remote GCC) |
+| Wasm initialization failure | Godbolt API (Remote GCC) |
 | Selected compiler returns a compiler error | Error shown to user |
 
-### Wandbox Pipeline
+### Godbolt Pipeline
 
 1. **Parse & Instrument**: Tree-sitter WASM parses and injects trace logic into C++.
-2. **Execute**: Code is sent to the Wandbox REST API.
+2. **Execute**: Code is sent to the Godbolt REST API.
 3. **Parse Trace**: The resulting stdout is parsed for `__TRACE__` outputs, using the same timeline format as the local path.
 
 ## Complexity Analysis for C++
 
-Since Acorn (the JS parser) cannot parse C++ source code, AlgoViz uses a **timeline-based heuristic** to estimate complexity:
-
-1. **Hot-line detection**: Lines hit more than once are identified as loop bodies
-2. **Input size estimation**: Array/vector sizes from the first timeline step
-3. **Loop depth inference**: Compares max hit count against input size to estimate nesting
-4. **Sort detection**: Scans source text for `sort()` calls
-5. **Logarithmic detection**: Checks if hot-line hits match log₂(n) patterns
-
-These are heuristics for common DSA patterns, not proofs of complexity. A single run can misclassify unusual algorithms or input-dependent paths.
+The analyzer looks for nested loops, geometric updates and sorting calls in source text. Runtime stack frames help identify recursion. See the [complexity guide](complexity-analysis.md) for limitations.
 
 ## In One Sentence
 
-AlgoViz executes C++ through local WebAssembly Clang compilation directly in your browser, falling back to the remote Wandbox API when necessary, providing full variable tracing, console output, and complexity analysis for both paths.
+AlgoViz executes C++ through local WebAssembly Clang compilation directly in your browser, falling back to the remote Godbolt API when necessary, providing full variable tracing, console output, and complexity analysis for both paths.

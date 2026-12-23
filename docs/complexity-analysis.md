@@ -1,6 +1,6 @@
 # Complexity & Telemetry Analysis
 
-AlgoViz provides **heuristic time and auxiliary space estimates** for JavaScript and C++ code. The Complexity view displays estimated Big-O notation, growth curves, hotspot heatmaps, and call stack metrics. These estimates are educational hints and cannot prove an algorithm's asymptotic bound from one execution.
+AlgoViz provides **heuristic time and auxiliary space estimates** for JavaScript, Java, C++ and Python code. The Complexity view displays estimated Big-O notation, growth curves, hotspot heatmaps, and call stack metrics. These estimates are educational hints and cannot prove an algorithm's asymptotic bound from one execution.
 
 ## How It Works
 
@@ -16,18 +16,15 @@ For JavaScript code, AlgoViz uses [Acorn](https://github.com/acornjs/acorn) to p
 - **Sort calls**: Recognizes `.sort()` as an O(n log n) signal
 - **Geometric body mutations**: Detects multiplication/division inside loop bodies
 
-### C++: Timeline-Based Heuristic
+### Python estimates
 
-Since Acorn cannot parse C++ source code, AlgoViz infers complexity from the **runtime execution trace**:
+Python’s AST provides loop and comprehension nesting, sorting calls and patterns such as halving a search range. Recorded calls help identify recursion. Library costs and data-dependent bounds may be missed.
 
-1. **Hot-line detection**: Lines executed more than once are identified as loop bodies
-2. **Input size estimation**: Examines array/vector sizes from the first timeline step
-3. **Loop depth inference**: Compares the most-hit line's count against the input size
-   - `hits ≈ n` → O(n)
-   - `hits ≈ n²` → O(n²)
-   - `hits ≈ log₂(n)` → O(log n)
-4. **Sort detection**: Scans the C++ source text for `sort(` patterns
-5. **Logarithmic pattern matching**: Checks if hit counts follow log-scale growth
+### Java and C++ estimates
+
+AlgoViz combines source patterns and recorded calls. Java library operations such as streams may perform work between snapshots.
+
+The analyzer looks for nested loops with braces, geometric updates in loop headers and calls to `sort`. It uses repeated runtime stack frames to identify recursion. Hotspots count recorded steps per line. They do not measure elapsed time. Single-statement loops without braces and work hidden in libraries may be underestimated.
 
 ### Auxiliary Space Analysis
 
