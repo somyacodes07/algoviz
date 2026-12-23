@@ -193,7 +193,7 @@ self.onmessage = async (e: MessageEvent) => {
       },
 
       input: () => {
-        const val = tracer._inputValues[tracer._inputIndex % tracer._inputValues.length];
+        const val = tracer._inputValues[tracer._inputIndex] ?? null;
         tracer._inputIndex++;
         currentLogs.push({ type: 'log', message: `[input] → ${val}` });
         return val;
@@ -205,6 +205,8 @@ self.onmessage = async (e: MessageEvent) => {
     // The worker already has no DOM access, but still has network APIs.
     const wrappedCode = `
         const __tracer = arguments[0];
+        const prompt = __tracer.input;
+        const readline = __tracer.input;
         const console = {
           log: __tracer.log,
           error: __tracer.log,

@@ -270,6 +270,21 @@ export function processTimelineDiffEngine(rawTimeline: Timeline): OptimizedTimel
       events: deriveVisualizationEvents({ ...rawStep, variables: optimizedVars, consoleOutput: rawStep.consoleOutput || [] }, processedSteps[i - 1], prevStepVars),
     };
 
+    // A temporary-variable swap appears as two writes. Keep the intermediate
+    // snapshot intact and mark the exchange only once the inverse write occurs.
+    const prior = processedSteps.at(-1);
+    if (prior && prior.callStack.length === processedStep.callStack.length &&
+        prior.callStack.at(-1) === processedStep.callStack.at(-1)) {
+      for (const write of processedStep.events ?? []) {
+        if (write.type !== 'array-write' || write.index === undefined || !write.variable) continue;
+        const first = prior.events?.find(e => e.type === 'array-write' && e.variable === write.variable &&
+          e.index !== write.index && valuesEqual(e.before, write.after) && valuesEqual(e.after, write.before));
+        if (first?.index === undefined || !valuesEqual(optimizedVars[write.variable]?.[first.index], first.after)) continue;
+        processedStep.events?.unshift({ type: 'swap', variable: write.variable, line: rawStep.line,
+          indices: [first.index, write.index], before: [first.before, first.after], after: [first.after, first.before] });
+        break;
+      }
+    }
     processedSteps.push(processedStep);
     prevStepVars = optimizedVars;
 

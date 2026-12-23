@@ -44,7 +44,7 @@ export async function executeWandboxCpp(
           userArguments: '-std=c++20 -O3 -fdiagnostics-color=never',
           executeParameters: {
             args: '',
-            stdin: config?.inputValues?.join('\n') || ''
+            stdin: config?.stdin ?? config?.inputValues?.join('\n') ?? ''
           },
           compilerOptions: {
             executorRequest: true

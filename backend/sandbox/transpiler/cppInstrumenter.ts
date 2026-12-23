@@ -53,7 +53,8 @@ export class CppInstrumenter {
         instrumentedCode.slice(0, patch.index) + patch.text + instrumentedCode.slice(patch.index);
     }
 
-    return this.getTraceHeader() + '\n' + instrumentedCode;
+    // Report diagnostics against the editor, excluding the injected runtime.
+    return this.getTraceHeader() + '\n#line 1 "main.cpp"\n' + instrumentedCode;
   }
 
   private addPatch(index: number, text: string) {

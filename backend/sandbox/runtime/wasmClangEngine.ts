@@ -858,7 +858,7 @@ async function runCompiledBinary(
     (text: string) => {
       stderr += text;
     },
-    config?.inputValues?.join('\n') || '',
+    config?.stdin ?? config?.inputValues?.join('\n') ?? '',
   );
 
   try {

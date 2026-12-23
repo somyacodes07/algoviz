@@ -97,6 +97,8 @@ export interface Breakpoint {
 
 /** Configuration passed to the executor worker */
 export interface ExecutionConfig {
+  /** Raw standard input for Java and C++ programs. */
+  stdin?: string;
   /** Maximum execution steps before infinite-loop detection (default: 2000) */
   maxSteps?: number;
   /** Maximum execution time in ms before timeout (default: 5000) */
