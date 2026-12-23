@@ -204,4 +204,137 @@ while (!heap.isEmpty()) {
     System.out.println(smallest);
 }`,
   ),
+  example(
+    'Two Sum',
+    'Hash Maps',
+    'Save each index and look up the missing partner before inserting.',
+    `int[] nums = {4, 3, 3, 8};
+int target = 6;
+Map<Integer, Integer> seen = new HashMap<>();
+for (int i = 0; i < nums.length; i++) {
+    int partner = target - nums[i];
+    if (seen.containsKey(partner)) {
+        System.out.println(List.of(seen.get(partner), i));
+        break;
+    }
+    seen.put(nums[i], i);
+}`,
+  ),
+  example(
+    'Insertion Sort',
+    'Sorting',
+    'Shift larger values right to grow a sorted prefix.',
+    `int[] nums = {4, 2, 7, 2, 1};
+for (int i = 1; i < nums.length; i++) {
+    int key = nums[i];
+    int j = i - 1;
+    while (j >= 0 && nums[j] > key) {
+        nums[j + 1] = nums[j];
+        j--;
+    }
+    nums[j + 1] = key;
+}
+System.out.println(Arrays.toString(nums));`,
+  ),
+  example(
+    'Balanced Brackets',
+    'Stacks',
+    'Push expected closing brackets and check them in reverse order.',
+    `String text = "{[()]}";
+Deque<Character> expected = new ArrayDeque<>();
+boolean valid = true;
+for (char ch : text.toCharArray()) {
+    if (ch == '(') expected.push(')');
+    else if (ch == '[') expected.push(']');
+    else if (ch == '{') expected.push('}');
+    else if (expected.isEmpty() || expected.pop() != ch) {
+        valid = false;
+        break;
+    }
+}
+System.out.println(valid && expected.isEmpty());`,
+  ),
+  example(
+    'Coin Change',
+    'Dynamic Programming',
+    'Build minimum coin counts from zero. Try removing the unit coin.',
+    `int[] coins = {1, 3, 4};
+int amount = 6;
+int[] best = new int[amount + 1];
+Arrays.fill(best, amount + 1);
+best[0] = 0;
+for (int total = 1; total <= amount; total++) {
+    for (int coin : coins) {
+        if (coin <= total) {
+            best[total] = Math.min(best[total], 1 + best[total - coin]);
+        }
+    }
+}
+System.out.println(best[amount] > amount ? -1 : best[amount]);`,
+  ),
+  example(
+    'Maximum Subarray',
+    'Arrays',
+    'Use Kadane’s algorithm to choose when to restart a running sum.',
+    `int[] nums = {-2, 1, -3, 4, -1, 2, 1, -5};
+int ending = nums[0];
+int best = ending;
+for (int i = 1; i < nums.length; i++) {
+    ending = Math.max(nums[i], ending + nums[i]);
+    best = Math.max(best, ending);
+}
+System.out.println(best);`,
+  ),
+  example(
+    'Range Sum Queries',
+    'Arrays',
+    'Subtract prefix totals to answer inclusive range queries.',
+    `int[] nums = {2, 4, 1, 6, 3};
+int[] prefix = new int[nums.length + 1];
+for (int i = 0; i < nums.length; i++) {
+    prefix[i + 1] = prefix[i] + nums[i];
+}
+int[][] queries = {{1, 3}, {3, 4}};
+for (int[] query : queries) {
+    int sum = prefix[query[1] + 1] - prefix[query[0]];
+    System.out.println(sum);
+}`,
+  ),
+  example(
+    'Euclidean GCD',
+    'Math',
+    'Replace a pair with its divisor and remainder until the remainder is zero.',
+    `int a = 252;
+int b = 105;
+while (b != 0) {
+    int remainder = a % b;
+    a = b;
+    b = remainder;
+}
+System.out.println(a);`,
+  ),
+  example(
+    'Topological Sort',
+    'Graphs',
+    'Process prerequisites in queue order. Add a back edge to detect a cycle.',
+    `int[][] edges = {{1, 2}, {3}, {3}, {}};
+int[] incoming = new int[edges.length];
+for (int[] neighbors : edges) {
+    for (int v : neighbors) incoming[v]++;
+}
+Queue<Integer> ready = new ArrayDeque<>();
+for (int i = 0; i < edges.length; i++) {
+    if (incoming[i] == 0) ready.add(i);
+}
+List<Integer> order = new ArrayList<>();
+while (!ready.isEmpty()) {
+    int node = ready.remove();
+    order.add(node);
+    for (int v : edges[node]) {
+        incoming[v]--;
+        if (incoming[v] == 0) ready.add(v);
+    }
+}
+System.out.println(order.size() == edges.length ? order : "Cycle");`,
+  ),
 ];
