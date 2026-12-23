@@ -8,7 +8,7 @@ import Logo from '../Logo';
 interface WorkspaceHeaderProps {
   language: AppLanguage;
   theme: 'light' | 'dark';
-  onLanguageChange: (language: AppLanguage) => void;
+  onLanguageChange: (language: AppLanguage, origin: DOMRect) => void;
   onGoHome: () => void;
   onOpenDocs: () => void;
   toggleTheme: () => void;

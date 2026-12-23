@@ -1,6 +1,5 @@
 import { languages } from '../languages';
 import { ROUTES as paths } from '../routes';
-import { Terminal as PythonIcon } from 'lucide-react';
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import gsap from 'gsap';
@@ -115,7 +114,7 @@ const FILES = [
     lang: 'python' as const,
     label: 'Python',
     className: 'lp-file-python',
-    icon: PythonIcon,
+    icon: Terminal,
     code: ['def fib(n):', '    if n < 2:', '        return n', '    return fib(n-1) + fib(n-2)'],
   },
 ];
@@ -552,11 +551,12 @@ const HomePage: React.FC<HomePageProps> = ({
         </nav>
         <div className="lp-nav-actions">
           <a {...docsProps} className="lp-icon-btn lp-press">
-            {T.docs}
+            <BookOpen size={16} strokeWidth={2.25} aria-hidden="true" />
+            <span>{T.docs}</span>
           </a>
           <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className="lp-icon-btn lp-press" aria-label={T.githubStar}>
             <Star size={15} strokeWidth={2.5} />
-            <span className="hidden lg:inline">{T.githubStar}</span>
+            <span className="lp-star-label">{T.githubStar}</span>
           </a>
           <button
             data-theme-toggle
@@ -596,7 +596,7 @@ const HomePage: React.FC<HomePageProps> = ({
                 <Cpu size={20} strokeWidth={2.5} /> main.cpp
               </a>
               <a {...launchProps('python')} className="lp-launch lp-launch-python lp-press">
-                <PythonIcon size={20} strokeWidth={2.5} /> main.py
+                <Terminal size={20} strokeWidth={2.5} /> main.py
               </a>
             </div>
             <div className="lp-hero-links lp-intro">

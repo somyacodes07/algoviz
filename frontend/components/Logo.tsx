@@ -8,9 +8,9 @@ interface LogoProps {
 const Logo: React.FC<LogoProps> = ({ className = 'w-8 h-8', language = 'javascript' }) => {
   // Determine accent color based on language mode
   const accentStroke =
-    language === 'python' ? 'stroke-emerald-600' : language === 'java' ? 'stroke-rose-600' : language === 'c++'
-      ? 'stroke-blue-500' // Blue for C++
-      : 'stroke-[#f97316]'; // Saffron orange for JS
+    language === 'python' ? 'stroke-emerald-600 dark:stroke-emerald-400' : language === 'java' ? 'stroke-rose-600 dark:stroke-rose-400' : language === 'c++'
+      ? 'stroke-[#2563eb] dark:stroke-[#60a5fa]' // Blue for C++
+      : 'stroke-[#f97316] dark:stroke-amber-400'; // Saffron orange for JS
 
   return (
     <svg
@@ -34,7 +34,7 @@ const Logo: React.FC<LogoProps> = ({ className = 'w-8 h-8', language = 'javascri
         width="76"
         height="76"
         rx="10"
-        className="fill-white dark:fill-[#111113] stroke-[#0f172a] dark:stroke-[#333333] stroke-[4px]"
+        className="fill-white dark:fill-[#111113] stroke-[#0f172a] dark:stroke-slate-400 stroke-[4px]"
         strokeLinejoin="round"
       />
 

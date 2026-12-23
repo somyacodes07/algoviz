@@ -4,7 +4,7 @@ import { languageIds, languages } from '../../languages';
 import type { AppLanguage } from '../../routes';
 
 export default function LanguagePicker({ language, select }: {
-  language: AppLanguage; select: (id: AppLanguage) => void;
+  language: AppLanguage; select: (id: AppLanguage, origin: DOMRect) => void;
 }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -43,7 +43,12 @@ export default function LanguagePicker({ language, select }: {
     {open && <div role="menu" aria-label="Programming language" className="language-options">
       {languageIds.map(id => <button key={id} type="button" role="menuitemradio" tabIndex={-1}
         aria-checked={language === id} data-language={id}
-        onClick={() => { setOpen(false); trigger.current?.focus(); if (language !== id) select(id); }}>
+        onClick={event => {
+          const origin = event.currentTarget.getBoundingClientRect();
+          setOpen(false);
+          trigger.current?.focus();
+          if (language !== id) select(id, origin);
+        }}>
         <i style={{background:languages[id].color}}/>{languages[id].label}
         {language === id && <Check size={15}/>}
       </button>)}

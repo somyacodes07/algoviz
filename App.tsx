@@ -386,7 +386,7 @@ const App: React.FC = () => {
     [],
   );
 
-  useEffect(() => {
+  React.useLayoutEffect(() => {
     const root = window.document.documentElement;
     if (theme === "dark") {
       root.classList.add("dark");
@@ -396,7 +396,7 @@ const App: React.FC = () => {
   }, [theme]);
 
   // Sync the language-based warmth class on the root element
-  useEffect(() => {
+  React.useLayoutEffect(() => {
     const root = window.document.documentElement;
     root.classList.remove("theme-saffron", "theme-blue");
     root.classList.toggle('theme-java', activeAccent === 'crimson' && page !== 'docs');
@@ -669,72 +669,43 @@ const App: React.FC = () => {
     syncUrl("editor", language, { replace: true, preserveShareHash: true });
   }, [code, language, syncUrl]);
 
-  const isTransitioning = useRef(false);
-
-  const toggleTheme = useCallback((e?: React.MouseEvent<HTMLElement> | MouseEvent) => {
-    if (isTransitioning.current) return;
-    const target = theme === 'light' ? 'dark' : 'light';
-
-    let x = window.innerWidth - 40;
-    let y = 28;
-
-    // Get exact center of button from event or querySelector fallback
-    const targetEl = (e?.currentTarget as HTMLElement) || (e?.target as HTMLElement)?.closest('button') || document.querySelector('[data-theme-toggle]');
-    if (targetEl && targetEl.getBoundingClientRect) {
-      const r = targetEl.getBoundingClientRect();
-      if (r.width > 0 && r.height > 0) {
-        x = r.left + r.width / 2;
-        y = r.top + r.height / 2;
-      }
-    } else if (e && 'clientX' in e && (e.clientX !== 0 || e.clientY !== 0)) {
-      x = e.clientX;
-      y = e.clientY;
+  const transitionId = useRef(0);
+  const reveal = useCallback((origin: DOMRect | undefined, update: () => void) => {
+    if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      update();
+      return;
     }
 
-    if (document.startViewTransition) {
-      isTransitioning.current = true;
-      document.documentElement.classList.add('view-transitioning');
-
-      const transition = document.startViewTransition(() => {
-        flushSync(() => {
-          setTheme(target);
-          document.documentElement.classList.toggle('dark', target === 'dark');
-        });
+    const id = ++transitionId.current;
+    const x = origin ? origin.left + origin.width / 2 : window.innerWidth - 40;
+    const y = origin ? origin.top + origin.height / 2 : 28;
+    const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    const root = document.documentElement;
+    root.classList.add('view-transitioning');
+    const transition = document.startViewTransition(() => flushSync(update));
+    transition.ready.then(() => {
+      root.animate({
+        clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`],
+      }, {
+        duration: 550,
+        easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
+        pseudoElement: '::view-transition-new(root)',
       });
+    }, () => { /* A second navigation can skip the first reveal. */ });
+    const finish = () => {
+      if (id === transitionId.current) root.classList.remove('view-transitioning');
+    };
+    transition.finished.then(finish, finish);
+  }, []);
 
-      transition.ready.then(() => {
-        const maxRadius = Math.hypot(
-          Math.max(x, window.innerWidth - x),
-          Math.max(y, window.innerHeight - y)
-        );
-        const anim = document.documentElement.animate(
-          {
-            clipPath: [
-              `circle(0px at ${x}px ${y}px)`,
-              `circle(${maxRadius}px at ${x}px ${y}px)`,
-            ],
-          },
-          {
-            duration: 550,
-            easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
-            pseudoElement: '::view-transition-new(root)',
-          }
-        );
-
-        anim.onfinish = () => {
-          document.documentElement.classList.remove('view-transitioning');
-        };
-      });
-
-      transition.finished.then(() => {
-        isTransitioning.current = false;
-        document.documentElement.classList.remove('view-transitioning');
-      });
-    } else {
-      setTheme(target);
-      document.documentElement.classList.toggle('dark', target === 'dark');
-    }
-  }, [theme]);
+  const toggleTheme = useCallback((event?: React.MouseEvent<HTMLElement> | MouseEvent) => {
+    const button = event?.currentTarget instanceof HTMLElement
+      ? event.currentTarget : document.querySelector('[data-theme-toggle]');
+    reveal(button?.getBoundingClientRect(), () => {
+      setTheme(theme === 'light' ? 'dark' : 'light');
+      document.documentElement.classList.toggle('dark', theme === 'light');
+    });
+  }, [theme, reveal]);
 
   // ── Hover Language Color Change ──────────────────
   const handleHoverLanguage = useCallback((lang: string | null) => {
@@ -810,7 +781,7 @@ const App: React.FC = () => {
                 <WorkspaceHeader
                   language={language}
                   theme={theme}
-                  onLanguageChange={handleLanguageSelect}
+                  onLanguageChange={(next, origin) => reveal(origin, () => handleLanguageSelect(next))}
                   onGoHome={handleGoHome}
                   onOpenDocs={handleOpenDocs}
                   toggleTheme={toggleTheme}

@@ -165,9 +165,9 @@ body:has(.lp) {
   position: sticky;
   top: 0;
   z-index: 30;
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
   height: var(--nav-h);
   padding: 0 var(--gutter);
@@ -175,6 +175,7 @@ body:has(.lp) {
   border-bottom: 2px solid var(--line);
 }
 .lp-brand {
+  justify-self: start;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -193,7 +194,10 @@ body:has(.lp) {
 }
 .lp-section-link {
   position: relative;
-  padding: 5px 12px;
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 12px;
   border: 2px solid var(--line);
   background: var(--card-2);
   font-size: 11px;
@@ -219,6 +223,8 @@ body:has(.lp) {
   background: rgba(249, 115, 22, 0.45);
 }
 .lp-nav-actions {
+  grid-column: 3;
+  justify-self: end;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -236,6 +242,49 @@ body:has(.lp) {
   box-shadow: 2px 2px 0 var(--shadow);
   font-size: 12px;
   font-weight: 800;
+}
+/* Equal outer tracks keep the section links centered as action labels collapse. */
+.lp-nav :is(.lp-icon-btn, .lp-section-link) {
+  white-space: nowrap;
+  line-height: 1;
+  transition: background-color .18s, transform .18s, box-shadow .18s;
+}
+.lp-nav .lp-icon-btn { padding-inline: 10px; }
+.lp-nav [data-theme-toggle] { width: 36px; padding: 0; }
+.lp-nav svg { display: block; flex: none; transition: transform .25s ease-out, fill .2s; }
+.lp-nav :is(.lp-icon-btn, .lp-section-link):focus-visible {
+  outline-color: var(--accent);
+  background: var(--accent-tint);
+  color: var(--fg);
+}
+@media (hover: hover) {
+  .lp-nav :is(.lp-icon-btn, .lp-section-link):hover {
+    transform: translateY(-2px);
+    background: var(--accent-tint);
+    color: var(--fg);
+    box-shadow: 2px 4px 0 var(--shadow);
+  }
+  .lp-nav .lp-icon-btn:hover svg { transform: rotate(-10deg) scale(1.1); }
+  .lp-nav [target]:hover svg { fill: var(--yellow); stroke: var(--ink); }
+  .lp-nav [data-theme-toggle]:hover svg { transform: rotate(30deg) scale(1.12); }
+  .lp-brand:hover svg { transform: rotate(-8deg); }
+}
+.lp-nav :is(.lp-icon-btn, .lp-section-link):active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+@media (max-width: 1150px) {
+  .lp-star-label { display: none; }
+  .lp-nav [target] { width: 36px; padding: 0; }
+}
+@media (max-width: 390px) {
+  .lp-nav { gap: 0; }
+  .lp-nav-actions { gap: 6px; }
+  .lp-nav .lp-icon-btn:first-child { padding-inline: 7px; }
+  .lp-nav .lp-icon-btn:first-child svg { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-nav :is(.lp-icon-btn, .lp-section-link, svg) { transform: none !important; transition: none; }
 }
 .lp-progress {
   position: absolute;
@@ -1539,7 +1588,7 @@ body:has(.lp) {
   .lp-file-name { font-size: 1.25rem; }
   .lp-cta-grid pre { font-size: 11px; }
 }
-@media (max-width: 1240px) {
+@media (max-width: 1399px) {
   .lp-launchers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lp-launchers .lp-launch { justify-content: center; padding-inline: 4px; }
 }

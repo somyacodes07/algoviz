@@ -13,7 +13,7 @@
   }
 }
 
-/* ─── View Transition: Theme Toggle Circle Reveal ───────────────────────── */
+/* ─── View Transition: Theme and Language Circle Reveal ───────────────────────── */
 ::view-transition {
   pointer-events: none;
 }
@@ -660,7 +660,7 @@ main {
   .language-menu button.language-picker { font-size: 11px; gap: 4px; padding-inline: 5px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .language-options, .program-input[open], .source-pane { animation: workbench-enter .19s ease-out; }
+  .language-options, .program-input[open], html:not(.view-transitioning) .source-pane { animation: workbench-enter .19s ease-out; }
   .language-picker svg { transition: transform .18s; }
   .language-picker[aria-expanded=true] svg { transform: rotate(180deg); }
 }
