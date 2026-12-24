@@ -1,10 +1,9 @@
-import { density, wordmarkPoints, wordWidth } from './wordmark';
+import { wordmarkPoints } from './wordmark';
 import { BAR_VALUES, FIB_TRACE } from './trace';
 
 // One field of hard square pixels, five shapes: confetti, fib(6) call tree, sort bars, BFS graph, AlgoViz.
 // Raw WebGL2, no blending, and a frame is drawn only when something changed.
 
-const letters = wordmarkPoints();
 const BAR_COUNT = BAR_VALUES.length;
 
 export interface SceneState {
@@ -31,12 +30,11 @@ in vec3 aFrom;
 in vec3 aTo;
 in vec3 aMeta;  // rand, edge flags (tree + 2 * graph), bar index
 in vec3 aFlow;  // tree enter, tree exit, graph order
-uniform float uF, uAspect, uStep, uCurrent, uGraphStep, uFade, uPixel, uScale, uRotY, uTurb, uBarMoving, uShadowPass, uBurst;
+uniform float uWordSize, uF, uAspect, uStep, uCurrent, uGraphStep, uFade, uPixel, uScale, uRotY, uTurb, uBarMoving, uShadowPass, uBurst;
 uniform int uFromId, uToId;
 uniform vec3 uLanguage;
 uniform vec2 uOffset, uMouse, uShadow;
-uniform vec3 uCard, uLine, uInk, uText;
-uniform float uWordPixel;
+uniform vec3 uCard, uLine, uInk;
 uniform float uBarX[${BAR_COUNT}];
 out vec3 vColor;
 
@@ -82,10 +80,8 @@ vec4 look(int id, vec3 accent, vec3 second) {
     vec3 c = mix(mix(uCard, uLine, graphEdge), accent, seen);
     return vec4(mix(c, YELLOW, front * (1.0 - graphEdge)), graphEdge > 0.5 ? 3.5 : 6.5);
   }
-  vec3 wordAccent = accent + (YELLOW - SAFFRON) * (1.0 - uLanguage.x - uLanguage.y - uLanguage.z);
-  if (uText.r > 0.5) wordAccent = mix(wordAccent, vec3(1.0), 0.22);
-  vec3 color = aTo.z < 0.5 ? uText : wordAccent;
-  return vec4(mix(color, uCard, r < 0.12 ? 0.18 : 0.0), uWordPixel);
+  // Same yellow-to-language ramp and square size as the sorting bars.
+  return vec4(mix(YELLOW, accent, smoothstep(-0.5, 0.35, aTo.x)), 6.0);
 }
 
 void main() {
@@ -98,30 +94,29 @@ void main() {
   float r = aMeta.x;
   float e = clamp((uF - r * 0.3) / 0.7, 0.0, 1.0);
   float f = e * e * e * (e * (e * 6.0 - 15.0) + 10.0);
-  vec3 p = mix(place(aFrom, uFromId), place(aTo, uToId), f);
+  vec3 from = place(aFrom, uFromId);
+  // Compress the graph into the wordmark slot before tracing the same arcs.
+  if (uToId == 4) from = vec3(from.xy * vec2(0.48, 0.09), 0.0);
+  vec3 p = mix(from, place(aTo, uToId), f);
   float arc = sin(3.14159 * f) * uTurb;
   float a = r * 6.2831 * 7.0;
-  p += arc * vec3(cos(a) * 0.32, sin(a) * 0.26, cos(a * 1.7) * 0.25);
+  vec3 drift = vec3(cos(a) * 0.32, sin(a) * 0.26, cos(a * 1.7) * 0.25);
+  p += arc * drift * (uToId == 4 ? vec3(0.32, 0.11, 0.0) : vec3(1.0));
 
   float c = cos(uRotY), s = sin(uRotY);
   p = vec3(p.x * c + p.z * s, p.y, p.z * c - p.x * s);
   p.xy = p.xy * uScale + uOffset;
 
-  // In the final section, gather points locally so they stay inside the title slot.
-  if (uToId == 4) {
-    vec2 scatter = vec2(cos(a) * 0.15, sin(a) * 0.055) * (1.0 - f);
-    p = vec3((aTo.xy + scatter * uTurb) * uScale + uOffset, 0.0);
-  }
   vec2 away = p.xy - uMouse;
   float dist = length(away);
-  if (dist > 0.0001) p.xy += away / dist * exp(-dist * dist / 0.03) * (uToId == 4 ? min(0.022, uScale * 0.018) : 0.09);
+  if (dist > 0.0001) p.xy += away / dist * exp(-dist * dist / 0.03) * (uToId == 4 ? min(0.09, uScale * 0.035) : 0.09);
 
   float w = 3.0 / max(3.0 - p.z, 0.4);
   gl_Position = vec4(p.x * w / uAspect, p.y * w, 0.0, 1.0);
   if (uShadowPass > 0.5) gl_Position.xy += uShadow;
 
   vec4 m = mix(look(uFromId, accent, second), look(uToId, accent, second), f);
-  if (uToId == 4) m = look(4, accent, second);
+  if (uToId == 4) m.w = min(m.w, uWordSize);
   vColor = uShadowPass > 0.5 ? uInk : m.xyz;
   gl_PointSize = max(1.0, m.w * uPixel * uFade);
 }`;
@@ -150,7 +145,7 @@ export function treeNodePoint(id: number) {
 }
 
 function buildShapes(count: number, aspect: number) {
-  const shapes = Array.from({ length: 5 }, () => new Float32Array(count * 3));
+  const shapes = Array.from({ length: 4 }, () => new Float32Array(count * 3));
   const meta = new Float32Array(count * 3);
   const flow = new Float32Array(count * 3);
   const set = (shape: number, i: number, x: number, y: number, z: number) => {
@@ -217,7 +212,8 @@ function buildShapes(count: number, aspect: number) {
   const TREE_NODE = aspect < NARROW_ASPECT ? 0.06 : NODE;
   for (let i = 0; i < count; i++) {
     const r = Math.random();
-    const bar = barCum.findIndex((v) => Math.random() * barSum <= v);
+    const sample = Math.random() * barSum;
+    const bar = barCum.findIndex(v => sample <= v);
     const barIdx = bar < 0 ? BAR_COUNT - 1 : bar;
     let edgeFlags = 0;
 
@@ -258,8 +254,6 @@ function buildShapes(count: number, aspect: number) {
       flow[i * 3 + 2] = Math.max(graphOrder(a), graphOrder(b));
       edgeFlags += 2;
     }
-
-    set(4, i, ...letters[i % letters.length]);
 
     meta[i * 3] = r;
     meta[i * 3 + 1] = edgeFlags;
@@ -325,7 +319,6 @@ export function createScene(canvas: HTMLCanvasElement, opts: { reduced: boolean 
   let drawCount = fullCount;
   let dprCap = window.innerWidth < 768 ? 1.25 : 1.5;
   let builtAspect = 0;
-  let pixelScale = 1;
   let boundFrom = -1;
   let boundTo = -1;
   let aspect = 1;
@@ -334,8 +327,10 @@ export function createScene(canvas: HTMLCanvasElement, opts: { reduced: boolean 
   const last = new Float32Array(32);
   const mouse = { x: 10, y: 10, tx: 10, ty: 10 };
 
+  const letters = wordmarkPoints(fullCount);
   const upload = () => {
     const data = buildShapes(fullCount, aspect);
+    data.shapes.push(letters);
     data.shapes.forEach((shape, i) => {
       gl.bindBuffer(gl.ARRAY_BUFFER, shapeBuffers[i]);
       gl.bufferData(gl.ARRAY_BUFFER, shape, gl.STATIC_DRAW);
@@ -380,7 +375,6 @@ export function createScene(canvas: HTMLCanvasElement, opts: { reduced: boolean 
     aspect = width / height;
     const pixel = dpr * Math.max(0.75, Math.min(height / 900, 1.15));
     gl.uniform1f(u('uAspect'), aspect);
-    pixelScale = pixel;
     gl.uniform1f(u('uPixel'), pixel);
     const shadow = (width < 768 ? 1.75 : 4) * pixel;
     gl.uniform2f(u('uShadow'), (shadow * 2) / canvas.width, -(shadow * 2) / canvas.height);
@@ -445,11 +439,9 @@ export function createScene(canvas: HTMLCanvasElement, opts: { reduced: boolean 
     gl.uniform1f(u('uGraphStep'), state.graphStep);
     gl.uniform3f(u('uLanguage'), state.cpp, state.java, state.python);
     gl.uniform1f(u('uFade'), state.fade);
-    // Snap the particle pitch to device pixels to avoid uneven stripes between rows.
-    const pitch = state.scale * canvas.height / (2 * wordWidth * density);
-    const grid = pitch >= 3 ? Math.floor(pitch) : pitch;
-    gl.uniform1f(u('uScale'), seg === 3 ? state.scale * grid / pitch : state.scale);
-    gl.uniform1f(u('uWordPixel'), (grid >= 4 ? grid - 1 : Math.ceil(grid)) / pixelScale);
+    gl.uniform1f(u('uScale'), state.scale);
+    // Protect the counters of small letters on phone screens.
+    gl.uniform1f(u('uWordSize'), Math.min(6, state.scale * canvas.clientHeight / 230));
     gl.uniform1f(u('uRotY'), state.rotY);
     gl.uniform1f(u('uBarMoving'), state.barMoving);
     gl.uniform1f(u('uBurst'), state.burst);
@@ -457,11 +449,10 @@ export function createScene(canvas: HTMLCanvasElement, opts: { reduced: boolean 
     gl.uniform2f(u('uMouse'), mouse.x, mouse.y);
     gl.uniform1fv(u('uBarX'), state.barX);
 
-    const count = seg === 3 ? letters.length : drawCount;
     gl.uniform1f(u('uShadowPass'), 1);
-    gl.drawArrays(gl.POINTS, 0, count);
+    gl.drawArrays(gl.POINTS, 0, drawCount);
     gl.uniform1f(u('uShadowPass'), 0);
-    gl.drawArrays(gl.POINTS, 0, count);
+    gl.drawArrays(gl.POINTS, 0, drawCount);
     return true;
   };
 
@@ -481,7 +472,6 @@ export function createScene(canvas: HTMLCanvasElement, opts: { reduced: boolean 
       gl.uniform3fv(u('uCard'), colors.card);
       gl.uniform3fv(u('uLine'), colors.line);
       gl.uniform3fv(u('uInk'), colors.ink);
-      gl.uniform3fv(u('uText'), isDark ? [0.94, 0.96, 1] : colors.ink);
       dirty = true;
     },
     destroy: () => {
