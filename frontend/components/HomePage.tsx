@@ -1,7 +1,7 @@
+import { wordWidth, wordHeight } from './landing/wordmark';
 import { languages } from '../languages';
 import { ROUTES as paths } from '../routes';
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useReducedMotion } from 'framer-motion';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
@@ -38,7 +38,7 @@ const T = {
   githubStar: 'Star on GitHub',
   chip: 'Interactive code visualizer',
   heroSub: 'Stop guessing. Step through your logic line-by-line, watch variables mutate in real-time, and untangle the call stack.',
-  selectFile: 'Select a file to begin.',
+  selectFile: 'Choose a language.',
   ctaSub: 'Free to use, with no account needed. Step through your own code in seconds.',
   readDocs: 'Read documentation',
   vscode: 'Get VS Code extension',
@@ -151,8 +151,13 @@ const HomePage: React.FC<HomePageProps> = ({
   const [focusLang, setFocusLang] = useState<string | null>(null);
   const langRef = useRef({ cpp: Number(language === 'c++'), java: Number(language === 'java'), python: Number(language === 'python') });
   const playhead = useRef({ step: 0, current: 0, burst: 0 });
-  const prefersReducedMotion = useReducedMotion();
-  const reduced = Boolean(prefersReducedMotion);
+  const [motionPreference] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)'));
+  const [reduced, setReduced] = useState(motionPreference.matches);
+  useEffect(() => {
+    const syncMotion = () => setReduced(motionPreference.matches);
+    motionPreference.addEventListener('change', syncMotion);
+    return () => motionPreference.removeEventListener('change', syncMotion);
+  }, [motionPreference]);
 
   const previewLang = hoverLang ?? focusLang;
   const activeLang = previewLang ?? language;
@@ -188,6 +193,7 @@ const HomePage: React.FC<HomePageProps> = ({
     } catch (error) {
       console.warn('Landing WebGL scene disabled:', error);
     }
+    root.classList.toggle('lp-webgl', !!scene);
     sceneRef.current = scene;
     scene?.setDark(document.documentElement.classList.contains('dark'));
 
@@ -219,7 +225,8 @@ const HomePage: React.FC<HomePageProps> = ({
       const graphIn = track(section('stats'), 'top 90%', 'top 20%');
       const graphRun = track(section('stats'), 'top 20%', 'bottom bottom');
       const hide = track(section('workbench'), 'top 95%', 'top 45%');
-      const pulseIn = track(section('cta'), 'top 90%', 'top 25%');
+      const wordmark = section('wordmark');
+      const wordIn = track(wordmark, 'top 98%', 'clamp(center 54%)');
 
       const state: SceneState = {
         morph: reduced ? 1 : 0,
@@ -244,7 +251,7 @@ const HomePage: React.FC<HomePageProps> = ({
         hero: { x: 0, y: 0, s: 1 },
         trace: { x: 0, y: 0, s: 1 },
         traceRest: 0,
-        pulseY: 0.5,
+        wordTop: 0, wordScale: 1,
       };
       measureSlots = () => {
         if (!scene) return;
@@ -267,10 +274,9 @@ const HomePage: React.FC<HomePageProps> = ({
         slots.traceRest = traceTop - navH();
         slots.hero = toWorld(root.querySelector('[data-slot="hero"]') as Element, 0);
         slots.trace = toWorld(root.querySelector('[data-slot="trace"]') as Element, slots.traceRest);
-        // The pulse is seen with the page scrolled to its end.
-        const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-        const pulseCenter = toWorld(root.querySelector('[data-slot="pulse"]') as Element, maxScroll).y;
-        slots.pulseY = Math.min(pulseCenter - 0.05, 0.66);
+        const box = wordmark.getBoundingClientRect();
+        slots.wordTop = box.top + window.scrollY + box.height / 2;
+        slots.wordScale = 2 * box.width / height;
       };
       measureSlots();
       ScrollTrigger.addEventListener('refresh', measureSlots);
@@ -299,7 +305,9 @@ const HomePage: React.FC<HomePageProps> = ({
           const damp = (from: number, to: number) => from + (to - from) * k;
 
           const seg = (p: number) => (reduced ? Math.round(p) : p);
-          const targetMorph = Math.min(introState.morph + seg(barsIn.progress) + seg(graphIn.progress) + seg(pulseIn.progress), 4);
+          const targetMorph = wordIn.progress > 0 && !reduced
+            ? 3 + wordIn.progress
+            : Math.min(introState.morph + seg(barsIn.progress) + seg(graphIn.progress), 3);
           state.morph = reduced ? targetMorph : Math.abs(targetMorph - state.morph) < 0.0005 ? targetMorph : damp(state.morph, targetMorph);
           state.cpp = langRef.current.cpp;
           state.java = langRef.current.java;
@@ -329,17 +337,20 @@ const HomePage: React.FC<HomePageProps> = ({
           };
           const graph = narrow ? { x: 0, y: 0.22, s: 1.05 } : { x: 0, y: 0.2, s: 0.66 };
           const flat = { x: 0, y: 0, s: 1 };
-          const layouts = [flat, tree, flat, graph, { x: 0, y: slots.pulseY, s: 1 }];
-          const i = Math.min(Math.floor(state.morph), 3);
-          const t = smooth(state.morph - i);
+          const layouts = [flat, tree, flat, graph];
+          const i = Math.min(Math.floor(state.morph), 2);
+          const t = smooth(Math.min(1, state.morph - i));
           state.offsetX = lerp(layouts[i].x, layouts[i + 1].x, t);
           state.offsetY = lerp(layouts[i].y, layouts[i + 1].y, t);
           state.scale = lerp(layouts[i].s, layouts[i + 1].s, t);
 
           const graphWeight = 1 - Math.min(Math.abs(state.morph - 3), 1);
           state.rotY = reduced ? 0 : damp(state.rotY, graphRun.progress * 3.2 * graphWeight);
-          // Once the pulse has settled, a playhead keeps running along it.
-          state.graphStep = !reduced && state.morph >= 3.995 ? (time * 0.16) % 1.15 : graphRun.progress * 1.05;
+          state.graphStep = graphRun.progress * 1.05;
+          if (state.morph > 3) {
+            state.scale = slots.wordScale;
+            state.offsetY = 1 - 2 * (slots.wordTop - window.scrollY) / activeScene.getSize().height;
+          }
 
           // Sort: slide bars between recorded frames.
           const framePos = barsRun.progress * (SORT_FRAMES.length - 1);
@@ -363,7 +374,7 @@ const HomePage: React.FC<HomePageProps> = ({
           }
 
           // Pixels shrink away behind the text-heavy sections, and the canvas stops drawing there.
-          const targetFade = Math.max(1 - hide.progress, pulseIn.progress);
+          const targetFade = state.morph > 3 ? (state.morph - 3) : 1 - hide.progress;
           state.fade = reduced ? targetFade : Math.abs(targetFade - state.fade) < 0.001 ? targetFade : damp(state.fade, targetFade);
 
           // Node numbers show only while the tree sits still in its slot.
@@ -708,7 +719,9 @@ const HomePage: React.FC<HomePageProps> = ({
         </section>
 
         <section id="cta" className="lp-cta">
-          <div className="lp-pulse-slot" data-slot="pulse" aria-hidden="true" />
+          <div id="wordmark" className="lp-wordmark" style={{ aspectRatio: wordWidth / wordHeight }} aria-hidden="true">
+            <span>Algo<span>Viz</span></span>
+          </div>
           <div className="lp-cta-head">
             <h2 className="lp-cta-title">{T.selectFile}</h2>
             <p className="lp-lede">{T.ctaSub}</p>

@@ -910,7 +910,7 @@ body:has(.lp) {
 
 /* Stats sit under the graph */
 .lp-stats {
-  height: 200vh;
+  height: 170vh;
 }
 .lp-stats-inner {
   position: sticky;
@@ -1064,17 +1064,25 @@ body:has(.lp) {
   color: var(--muted);
 }
 
-/* Final call to action: two real files to open, under the logo's pulse */
+/* Keep the landing wordmark in normal flow, including without WebGL. */
 .lp-cta {
-  display: flex;
-  flex-direction: column;
-  min-height: calc(100svh - 74px);
-  padding: 0 var(--gutter) 34px;
+  padding: 0 var(--gutter) clamp(28px, 5svh, 56px);
 }
-.lp-pulse-slot {
-  flex: 1 1 auto;
-  min-height: clamp(150px, 26svh, 300px);
+.lp-wordmark {
+  width: min(88vw, 114svh, 1080px);
+  margin: 0 auto clamp(24px, 4svh, 52px);
+  display: grid;
+  place-items: center;
+  container-type: inline-size;
 }
+.lp-wordmark > span {
+  font-size: 21cqw;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -.06em;
+}
+.lp-wordmark span span { color: var(--accent); }
+.lp-webgl[data-reduced="false"] .lp-wordmark > span { visibility: hidden; }
 .lp-cta-head {
   display: grid;
   gap: 8px 40px;
@@ -1082,7 +1090,7 @@ body:has(.lp) {
 }
 .lp-cta-title {
   margin: 0;
-  font-size: clamp(2.5rem, min(6.4vw, 11vh), 6rem);
+  font-size: clamp(2rem, min(4.7vw, 8vh), 4.5rem);
   font-weight: 900;
   line-height: 0.98;
   letter-spacing: -0.045em;
@@ -1487,14 +1495,7 @@ body:has(.lp) {
   }
 }
 @media (max-width: 959px) {
-  /* End of page: pulse on top, then two compact file cards side by side */
-  .lp-cta {
-    min-height: calc(100svh - var(--nav-h) - 96px);
-    padding-bottom: 26px;
-  }
-  .lp-pulse-slot {
-    min-height: 112px;
-  }
+  /* Compact file cards on narrow screens. */
   .lp-cta-head {
     margin-inline: calc(var(--gutter) * -1);
     margin-bottom: 14px;
@@ -1583,12 +1584,30 @@ body:has(.lp) {
 .lp-launch-python, .lp-file-python { background: #047857; color: white; }
 .lp-launchers .lp-launch { white-space: nowrap; }
 .lp-cta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (min-width: 1280px) {
+@media (min-width: 960px) {
   .lp-cta-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .lp-file-name { font-size: 1.25rem; }
-  .lp-cta-grid pre { font-size: 11px; }
+  .lp-file-code { font-size: clamp(11px, .93vw, 14px); }
 }
 @media (max-width: 1399px) {
   .lp-launchers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lp-launchers .lp-launch { justify-content: center; padding-inline: 4px; }
+}
+
+@media (min-width: 960px) and (max-width: 1279px) {
+  .lp-cta-grid { gap: 14px; }
+  .lp-file-head, .lp-file-go { padding: 10px; gap: 4px; }
+  .lp-file-name { font-size: 1.05rem; }
+  .lp-file-lang { font-size: 11px; padding-inline: 5px; }
+  .lp-file-go { font-size: .9rem; }
+  .lp-file-code span { padding-inline: 5px; }
+}
+@media (max-width: 480px) {
+  .lp-cta-title { font-size: 8vw; }
+  .lp-cta-head .lp-lede { font-size: .9rem; }
+}
+@media (min-width: 960px) and (max-height: 640px) {
+  .lp-file-code { display: none; }
+  .lp-file-go { border-top: 2px solid var(--ink); }
+  .lp-wordmark { margin-bottom: 18px; }
 }
