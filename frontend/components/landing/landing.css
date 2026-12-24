@@ -965,6 +965,18 @@ body:has(.lp) {
   }
 }
 
+/* Let the scattered particles travel around the copy, behind the cards. */
+.lp-workbench > :is(.lp-h2, .lp-lede),
+.lp-faq-inner > :is(.lp-h2, .lp-lede),
+.lp-cta-head {
+  background-color: var(--paper);
+  box-shadow: 0 0 12px 6px var(--paper);
+}
+.lp-workbench > :is(.lp-h2, .lp-lede),
+.lp-faq-inner > :is(.lp-h2, .lp-lede) {
+  width: fit-content;
+}
+
 /* Workbench */
 .lp-workbench {
   padding: clamp(48px, 9vh, 96px) var(--gutter) 0;

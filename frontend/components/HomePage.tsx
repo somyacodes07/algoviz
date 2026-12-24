@@ -224,15 +224,19 @@ const HomePage: React.FC<HomePageProps> = ({
       const barsRun = track(section('features'), 'top 15%', 'bottom bottom');
       const graphIn = track(section('stats'), 'top 90%', 'top 20%');
       const graphRun = track(section('stats'), 'top 20%', 'bottom bottom');
-      const hide = track(section('workbench'), 'top 95%', 'top 45%');
+      const scatter = track(section('workbench'), 'top bottom', 'top 40%');
       const wordmark = section('wordmark');
-      const wordIn = track(wordmark, 'top 98%', 'clamp(center 54%)');
+      const drift = ScrollTrigger.create({
+        trigger: section('workbench'), start: 'top bottom', endTrigger: wordmark, end: 'clamp(center 50%)',
+      });
+      const wordIn = track(wordmark, 'top 105%', 'clamp(center 50%)');
 
       const state: SceneState = {
         morph: reduced ? 1 : 0,
         step: 0,
         current: 0,
         graphStep: 0,
+        drift: 0,
         cpp: 0,
         java: 0,
         python: 0,
@@ -305,9 +309,10 @@ const HomePage: React.FC<HomePageProps> = ({
           const damp = (from: number, to: number) => from + (to - from) * k;
 
           const seg = (p: number) => (reduced ? Math.round(p) : p);
-          const targetMorph = wordIn.progress > 0 && !reduced
-            ? 3 + wordIn.progress
-            : Math.min(introState.morph + seg(barsIn.progress) + seg(graphIn.progress), 3);
+          // The graph releases into confetti, which stays visible until the letters gather.
+          const targetMorph = introState.morph + seg(barsIn.progress) + seg(graphIn.progress)
+            + (reduced ? 0 : scatter.progress + wordIn.progress);
+          state.drift = drift.progress;
           state.morph = reduced ? targetMorph : Math.abs(targetMorph - state.morph) < 0.0005 ? targetMorph : damp(state.morph, targetMorph);
           state.cpp = langRef.current.cpp;
           state.java = langRef.current.java;
@@ -337,8 +342,13 @@ const HomePage: React.FC<HomePageProps> = ({
           };
           const graph = narrow ? { x: 0, y: 0.22, s: 1.05 } : { x: 0, y: 0.2, s: 0.66 };
           const flat = { x: 0, y: 0, s: 1 };
-          const layouts = [flat, tree, flat, graph];
-          const i = Math.min(Math.floor(state.morph), 2);
+          const word = {
+            x: 0,
+            y: 1 - 2 * (slots.wordTop - window.scrollY) / activeScene.getSize().height,
+            s: slots.wordScale,
+          };
+          const layouts = [flat, tree, flat, graph, flat, word];
+          const i = Math.min(Math.floor(state.morph), layouts.length - 2);
           const t = smooth(Math.min(1, state.morph - i));
           state.offsetX = lerp(layouts[i].x, layouts[i + 1].x, t);
           state.offsetY = lerp(layouts[i].y, layouts[i + 1].y, t);
@@ -347,10 +357,6 @@ const HomePage: React.FC<HomePageProps> = ({
           const graphWeight = 1 - Math.min(Math.abs(state.morph - 3), 1);
           state.rotY = reduced ? 0 : damp(state.rotY, graphRun.progress * 3.2 * graphWeight);
           state.graphStep = graphRun.progress * 1.05;
-          if (state.morph > 3) {
-            state.scale = slots.wordScale;
-            state.offsetY = 1 - 2 * (slots.wordTop - window.scrollY) / activeScene.getSize().height;
-          }
 
           // Sort: slide bars between recorded frames.
           const framePos = barsRun.progress * (SORT_FRAMES.length - 1);
@@ -373,9 +379,8 @@ const HomePage: React.FC<HomePageProps> = ({
             bfsEl.textContent = `Breadth-first search: visited ${bfsCount} of 18`;
           }
 
-          // Pixels shrink away behind the text-heavy sections, and the canvas stops drawing there.
-          const targetFade = state.morph > 3 ? (state.morph - 3) : 1 - hide.progress;
-          state.fade = reduced ? targetFade : Math.abs(targetFade - state.fade) < 0.001 ? targetFade : damp(state.fade, targetFade);
+          // Reduced motion uses the static wordmark and no background movement.
+          state.fade = reduced ? 1 - scatter.progress : 1;
 
           // Node numbers show only while the tree sits still in its slot.
           const isDocked = heroToTrace.progress >= 0.995 && state.morph < 1.01;

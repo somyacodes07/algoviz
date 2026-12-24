@@ -11,6 +11,7 @@ export interface SceneState {
   step: number;
   current: number;
   graphStep: number;
+  drift: number;
   cpp: number;
   java: number;
   python: number;
@@ -30,7 +31,7 @@ in vec3 aFrom;
 in vec3 aTo;
 in vec3 aMeta;  // rand, edge flags (tree + 2 * graph), bar index
 in vec3 aFlow;  // tree enter, tree exit, graph order
-uniform float uWordSize, uF, uAspect, uStep, uCurrent, uGraphStep, uFade, uPixel, uScale, uRotY, uTurb, uBarMoving, uShadowPass, uBurst;
+uniform float uDrift, uWordSize, uF, uAspect, uStep, uCurrent, uGraphStep, uFade, uPixel, uScale, uRotY, uTurb, uBarMoving, uShadowPass, uBurst;
 uniform int uFromId, uToId;
 uniform vec3 uLanguage;
 uniform vec2 uOffset, uMouse, uShadow;
@@ -44,6 +45,12 @@ const vec3 YELLOW = vec3(0.980, 0.800, 0.082);
 
 vec3 place(vec3 p, int id) {
   if (id == 2) p.x += uBarX[int(aMeta.z)];
+  if (id == 4) {
+    // Reuse the opening confetti, with scroll-driven parallax on the way back.
+    p.y = mod(p.y + 1.2 + uDrift * (0.6 + aMeta.x * 1.6), 2.4) - 1.2;
+    p.x += sin(uDrift * 5.0 + aMeta.x * 80.0) * 0.11;
+    p.z = 0.0;
+  }
   return p;
 }
 
@@ -80,6 +87,10 @@ vec4 look(int id, vec3 accent, vec3 second) {
     vec3 c = mix(mix(uCard, uLine, graphEdge), accent, seen);
     return vec4(mix(c, YELLOW, front * (1.0 - graphEdge)), graphEdge > 0.5 ? 3.5 : 6.5);
   }
+  if (id == 4) {
+    vec3 c = r < 0.35 ? YELLOW : r < 0.75 ? accent : second;
+    return vec4(c, 3.5);
+  }
   // Same yellow-to-language ramp and square size as the sorting bars.
   return vec4(mix(YELLOW, accent, smoothstep(-0.5, 0.35, aTo.x)), 6.0);
 }
@@ -94,29 +105,39 @@ void main() {
   float r = aMeta.x;
   float e = clamp((uF - r * 0.3) / 0.7, 0.0, 1.0);
   float f = e * e * e * (e * (e * 6.0 - 15.0) + 10.0);
+  // Keep the drifting field facing the viewer as the last graph rotation ends.
+  float c = cos(uRotY), s = sin(uRotY);
+  mat3 rotation = mat3(c, 0.0, -s, 0.0, 1.0, 0.0, s, 0.0, c);
   vec3 from = place(aFrom, uFromId);
-  // Compress the graph into the wordmark slot before tracing the same arcs.
-  if (uToId == 4) from = vec3(from.xy * vec2(0.48, 0.09), 0.0);
-  vec3 p = mix(from, place(aTo, uToId), f);
+  vec3 to = place(aTo, uToId);
+  if (uFromId == 3) from = rotation * from;
+  if (uToId == 3) to = rotation * to;
+  vec3 p = mix(from, to, f);
   float arc = sin(3.14159 * f) * uTurb;
   float a = r * 6.2831 * 7.0;
   vec3 drift = vec3(cos(a) * 0.32, sin(a) * 0.26, cos(a * 1.7) * 0.25);
-  p += arc * drift * (uToId == 4 ? vec3(0.32, 0.11, 0.0) : vec3(1.0));
+  p += arc * drift;
 
-  float c = cos(uRotY), s = sin(uRotY);
-  p = vec3(p.x * c + p.z * s, p.y, p.z * c - p.x * s);
   p.xy = p.xy * uScale + uOffset;
 
   vec2 away = p.xy - uMouse;
   float dist = length(away);
-  if (dist > 0.0001) p.xy += away / dist * exp(-dist * dist / 0.03) * (uToId == 4 ? min(0.09, uScale * 0.035) : 0.09);
+  if (dist > 0.0001) p.xy += away / dist * exp(-dist * dist / 0.03) * (uToId == 5 ? min(0.09, uScale * 0.035) : 0.09);
 
   float w = 3.0 / max(3.0 - p.z, 0.4);
   gl_Position = vec4(p.x * w / uAspect, p.y * w, 0.0, 1.0);
   if (uShadowPass > 0.5) gl_Position.xy += uShadow;
 
   vec4 m = mix(look(uFromId, accent, second), look(uToId, accent, second), f);
-  if (uToId == 4) m.w = min(m.w, uWordSize);
+  if (uToId == 5) m.w = min(m.w, uWordSize);
+  // Thin the field over the reading sections. A stable subset remains visible
+  // and the other points return along their own paths as they approach the text.
+  float loose = uToId == 4 ? f : (uFromId == 4 ? 1.0 - f : 0.0);
+  float rank = fract(r * 173.0);
+  float keep = 1.0 - smoothstep(0.0, 0.09, loose - (1.0 - rank) * 1.04);
+  if (keep <= 0.0) gl_Position.x = 3.0;
+  m.w *= keep;
+
   vColor = uShadowPass > 0.5 ? uInk : m.xyz;
   gl_PointSize = max(1.0, m.w * uPixel * uFade);
 }`;
@@ -312,6 +333,8 @@ export function createScene(canvas: HTMLCanvasElement, opts: { reduced: boolean 
   const vao = gl.createVertexArray();
   gl.bindVertexArray(vao);
   const shapeBuffers = Array.from({ length: 5 }, () => gl.createBuffer());
+  // Sequence indices 0 and 4 share a buffer, keeping each particle's identity.
+  const sequence = [0, 1, 2, 3, 0, 4];
   const metaBuffer = gl.createBuffer();
   const flowBuffer = gl.createBuffer();
 
@@ -352,13 +375,13 @@ export function createScene(canvas: HTMLCanvasElement, opts: { reduced: boolean 
 
   const bindShapes = (from: number, to: number) => {
     if (from !== boundFrom) {
-      gl.bindBuffer(gl.ARRAY_BUFFER, shapeBuffers[from]);
+      gl.bindBuffer(gl.ARRAY_BUFFER, shapeBuffers[sequence[from]]);
       gl.vertexAttribPointer(attr.from, 3, gl.FLOAT, false, 0, 0);
       gl.uniform1i(u('uFromId'), from);
       boundFrom = from;
     }
     if (to !== boundTo) {
-      gl.bindBuffer(gl.ARRAY_BUFFER, shapeBuffers[to]);
+      gl.bindBuffer(gl.ARRAY_BUFFER, shapeBuffers[sequence[to]]);
       gl.vertexAttribPointer(attr.to, 3, gl.FLOAT, false, 0, 0);
       gl.uniform1i(u('uToId'), to);
       boundTo = to;
@@ -405,7 +428,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: { reduced: boolean 
     mouse.x += (mouse.tx - mouse.x) * 0.1;
     mouse.y += (mouse.ty - mouse.y) * 0.1;
 
-    const values = [state.morph, state.step, state.current, state.graphStep, state.cpp, state.java, state.python, state.fade, state.offsetX, state.offsetY, state.scale, state.rotY, state.barMoving, state.burst, mouse.x, mouse.y];
+    const values = [state.morph, state.step, state.current, state.graphStep, state.cpp, state.java, state.python, state.fade, state.offsetX, state.offsetY, state.scale, state.rotY, state.barMoving, state.burst, mouse.x, mouse.y, state.drift];
     let changed = dirty;
     for (let i = 0; i < values.length; i++) {
       if (Math.abs(values[i] - last[i]) > 0.0002) changed = true;
@@ -431,12 +454,13 @@ export function createScene(canvas: HTMLCanvasElement, opts: { reduced: boolean 
       canvas.style.visibility = '';
     }
 
-    const seg = state.morph > 3 ? 3 : Math.min(Math.floor(state.morph), 2);
+    const seg = Math.min(Math.floor(state.morph), sequence.length - 2);
     bindShapes(seg, seg + 1);
     gl.uniform1f(u('uF'), state.morph - seg);
     gl.uniform1f(u('uStep'), state.step);
     gl.uniform1f(u('uCurrent'), state.current);
     gl.uniform1f(u('uGraphStep'), state.graphStep);
+    gl.uniform1f(u('uDrift'), state.drift);
     gl.uniform3f(u('uLanguage'), state.cpp, state.java, state.python);
     gl.uniform1f(u('uFade'), state.fade);
     gl.uniform1f(u('uScale'), state.scale);
